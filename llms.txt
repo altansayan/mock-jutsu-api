@@ -15,8 +15,8 @@ Key features:
 
 ## Installation
 
-pip install mock-jutsu
-docker pull altansayan/mock-jutsu-api
+pip install mockjutsu
+docker pull altansezerayan/mock-jutsu
 
 ## CLI Usage
 
@@ -122,7 +122,7 @@ All generated values comply with official specifications:
 - Full HOW-TO Reference (FR): https://altansayan.github.io/mock-jutsu-api/HOW-TO/FR/HOW-TO-MockJutsu-FR.html
 - Full HOW-TO Reference (RU): https://altansayan.github.io/mock-jutsu-api/HOW-TO/RU/HOW-TO-MockJutsu-RU.html
 - GitHub Repository: https://github.com/altansayan/mock-jutsu-api
-- PyPI Package: https://pypi.org/project/mock-jutsu/
+- PyPI Package: https://pypi.org/project/mockjutsu/
 - Docker Hub: https://hub.docker.com/r/altansezerayan/mock-jutsu
 - Postman Docs: https://documenter.getpostman.com/view/336518/2sBXwyJ7qH
 
