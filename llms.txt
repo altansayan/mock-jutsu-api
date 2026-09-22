@@ -127,6 +127,10 @@ All generated values comply with official specifications:
 - PyPI Package: https://pypi.org/project/mockjutsu/
 - Docker Hub: https://hub.docker.com/r/altansezerayan/mock-jutsu
 - Postman Docs: https://documenter.getpostman.com/view/336518/2sBXwyJ7qH
+- Maven Central (Java library): https://central.sonatype.com/artifact/io.github.altansayan/mockjutsu
+- Java Library (GitHub): https://github.com/altansayan/mock-jutsu-java
+- JMeter Plugin: https://jmeter-plugins.org/?search=mock-jutsu
+- JMeter Plugin (GitHub): https://github.com/altansayan/mock-jutsu-jmeter
 
 ## Author
 
