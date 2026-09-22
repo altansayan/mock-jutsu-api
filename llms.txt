@@ -1,5 +1,7 @@
 # Mock Jutsu
 
+> Last updated: 2026-09-22
+
 > Open-source synthetic test data generator for developers. 395+ data types across banking, identity, payments, fintech, health, crypto, IoT, and more. Zero external dependencies. Available as CLI tool, Python library, and self-hosted REST API.
 
 ## What It Does
