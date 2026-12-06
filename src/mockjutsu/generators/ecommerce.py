@@ -13,7 +13,7 @@ Standards / Algorithms:
 import random
 import secrets
 import string
-from mockjutsu.algorithms import luhn_check_digit
+from mockjutsu.algorithms import gs1_mod10_check, luhn_check_digit
 
 # ── Data ─────────────────────────────────────────────────────────────────────
 
@@ -116,14 +116,15 @@ class EcommerceGenerator:
         return self._tracking_usps()  # default
 
     def _tracking_usps(self) -> str:
-        """USPS IMpb 22-digit: prefix(2) + 19 random digits + Luhn check digit.
+        """USPS IMpb 22-digit: prefix(2) + 19 random digits + MOD 10 check digit.
         Prefixes: 92=Priority, 94=First Class, 70=Certified, 93/95=other.
-        Reference: USPS Publication 97, Appendix F.
+        Check digit: USPS Publication 199 v29 §4.6 — from the right, even positions ×3,
+        odd positions ×1 (the GS1 weighting), NOT Luhn. Worked example: 9212391234567812345670.
         """
         prefix = random.choice(_USPS_PREFIXES)
         body = [random.randrange(10) for _ in range(19)]
         payload = [int(d) for d in prefix] + body
-        check = luhn_check_digit(payload)
+        check = gs1_mod10_check(payload)
         return prefix + ''.join(map(str, body)) + str(check)
 
     def _tracking_ups(self) -> str:

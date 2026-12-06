@@ -182,7 +182,8 @@ class HealthGenerator:
         check = (10 - (sum_of_first_13 % 10)) % 10
         """
         while True:
-            base = [random.randrange(10) for _ in range(9)]
+            # CMS: NPIs are issued with a first digit of 1 or 2.
+            base = [random.choice((1, 2))] + [random.randrange(10) for _ in range(8)]
             padded = [8, 0, 8, 4, 0] + base
             total = 0
             for i, d in enumerate(reversed(padded)):

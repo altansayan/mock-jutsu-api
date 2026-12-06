@@ -15,6 +15,7 @@ Entropy:
 """
 
 import random
+from mockjutsu.algorithms import gs1_mod10_check
 import secrets
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -42,24 +43,16 @@ _EAN8_PREFIXES: dict[str, list[int]] = {
 }
 
 # ISBN registration group codes — ISO 2108:2017, §7 (public list at isbn-international.org)
-_ISBN_GROUPS = [0, 1, 2, 3, 4, 5, 7, 89, 91, 962, 968]
+_ISBN_GROUPS = [0, 1, 2, 3, 4, 5, 7, 89, 91, 962, 968]          # groups under the 978 prefix
+# International ISBN Agency: groups assigned under 979 (979-0 is ISMN — music, not books).
+_ISBN_GROUPS_979 = [8, 10, 11, 12]
 
 
 # ──────────────────────────────────────────────────────────────────────────────
 # Check digit algorithms
 # ──────────────────────────────────────────────────────────────────────────────
 
-def _gs1_check(digits: list[int]) -> int:
-    """
-    GS1 MOD-10 check digit — GS1 General Specifications v24.0 §7.9.
-    Weight pattern from right: pos-1 (rightmost) → 3, pos-2 → 1, alternating.
-    Test vectors (all verified):
-      EAN-13 payload 590123412345  → check 7
-      EAN-8  payload 9638507       → check 4
-      UPC-A  payload 03600029145   → check 2
-    """
-    total = sum(d * (3 if i % 2 == 0 else 1) for i, d in enumerate(reversed(digits)))
-    return (10 - total % 10) % 10
+_gs1_check = gs1_mod10_check   # moved to algorithms.py (shared with USPS IMpb)
 
 
 def _isbn10_check(digits: list[int]) -> str:
@@ -109,7 +102,7 @@ class BarcodeGenerator:
     def generate_isbn13() -> str:
         """ISBN-13 (Bookland EAN): 978/979 prefix + registration group + publisher + MOD-10 check."""
         prefix = random.choice([978, 979])
-        group = random.choice(_ISBN_GROUPS)
+        group = random.choice(_ISBN_GROUPS_979 if prefix == 979 else _ISBN_GROUPS)
         group_str = str(group)
         pub_title = "".join(str(random.randrange(10)) for _ in range(9 - len(group_str)))
         payload_str = str(prefix) + group_str + pub_title

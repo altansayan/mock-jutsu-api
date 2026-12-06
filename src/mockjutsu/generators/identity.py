@@ -4,6 +4,7 @@ Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
 import random
+from mockjutsu.errors import InvalidParameterError
 from collections import Counter
 import secrets
 from datetime import date
@@ -659,7 +660,8 @@ class IdentityGenerator:
         if dt == 'age':
             mn = int(kwargs.get('min', 18))
             mx = int(kwargs.get('max', 80))
-            if mn >= mx: mx = mn + 1
+            if mn < 0 or mn > mx:
+                raise InvalidParameterError(f"age needs 0 <= min <= max (got min={mn}, max={mx})")
             return random.randint(mn, mx)
 
         if dt == 'gender':

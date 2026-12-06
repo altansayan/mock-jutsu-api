@@ -307,7 +307,7 @@
     "example": "Classic"
   },
   "cardnetwork": {
-    "pattern": "^(VISA|MC|AMEX|TROY|JCB|DISCOVER|UNIONPAY|MIR|MAESTRO)$",
+    "pattern": "^(VISA|MASTERCARD|AMEX|DINERS|TROY|JCB|DISCOVER|UNIONPAY|MIR|MAESTRO|RUPAY)$",
     "example": "VISA"
   },
   "ykn": {

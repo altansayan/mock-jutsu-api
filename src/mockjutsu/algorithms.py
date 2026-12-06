@@ -25,6 +25,39 @@ _V_P = [
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# TEXT HELPERS
+# ══════════════════════════════════════════════════════════════════════════════
+
+# Letters that Unicode NFKD cannot decompose to ASCII. Cyrillic follows ICAO Doc 9303
+# Part 3 (machine-readable transliteration), the scheme used in passports/MRZ.
+_ASCII_SPECIAL = {
+    'ı': 'i', 'İ': 'I', 'ß': 'ss', 'æ': 'ae', 'Æ': 'AE', 'ø': 'o', 'Ø': 'O',
+    'œ': 'oe', 'Œ': 'OE', 'đ': 'd', 'Đ': 'D', 'ł': 'l', 'Ł': 'L', 'þ': 'th', 'Þ': 'TH',
+}
+_CYRILLIC_ICAO = {
+    'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'E', 'Ж': 'ZH',
+    'З': 'Z', 'И': 'I', 'Й': 'I', 'К': 'K', 'Л': 'L', 'М': 'M', 'Н': 'N', 'О': 'O',
+    'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U', 'Ф': 'F', 'Х': 'KH', 'Ц': 'TS',
+    'Ч': 'CH', 'Ш': 'SH', 'Щ': 'SHCH', 'Ъ': 'IE', 'Ы': 'Y', 'Ь': '', 'Э': 'E',
+    'Ю': 'IU', 'Я': 'IA',
+}
+for _k, _v in list(_CYRILLIC_ICAO.items()):
+    _CYRILLIC_ICAO[_k.lower()] = _v.lower()
+
+
+def to_ascii(text: str) -> str:
+    """Transliterate to printable ASCII (Gülten→Gulten, ı→i, Москва→Moskva).
+
+    Used wherever a standard only allows ASCII: EMV QR "ans" fields, e-mail
+    local-parts. Characters with no mapping are dropped, never kept.
+    """
+    import unicodedata
+    mapped = ''.join(_ASCII_SPECIAL.get(c) or _CYRILLIC_ICAO.get(c, c) for c in str(text))
+    decomposed = unicodedata.normalize('NFKD', mapped)
+    return ''.join(c for c in decomposed if 0x20 <= ord(c) <= 0x7E)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # GENERATION HELPERS  (return check digit, used by generators)
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -39,6 +72,20 @@ def luhn_check_digit(digits: list[int]) -> int:
         if n > 9:
             n -= 9
         total += n
+    return (10 - total % 10) % 10
+
+
+def gs1_mod10_check(digits: list[int]) -> int:
+    """
+    GS1 MOD-10 check digit — GS1 General Specifications v24.0 §7.9.
+    Weight pattern from right: pos-1 (rightmost) → 3, pos-2 → 1, alternating.
+    Test vectors (all verified):
+      EAN-13 payload 590123412345  → check 7
+      EAN-8  payload 9638507       → check 4
+      UPC-A  payload 03600029145   → check 2
+    Also USPS IMpb (Publication 199 v29 §4.6): payload 921239123456781234567 → check 0
+    """
+    total = sum(d * (3 if i % 2 == 0 else 1) for i, d in enumerate(reversed(digits)))
     return (10 - total % 10) % 10
 
 

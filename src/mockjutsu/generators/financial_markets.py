@@ -38,7 +38,8 @@ _STOCK_TICKERS = [
     'XOM', 'BKNG', 'DE', 'ZTS', 'CI', 'CB', 'SO', 'GE', 'MMM', 'MDT',
 ]
 _FIGI_NSIN_CHARS = '0123456789BCDFGHJKLMNPQRSTVWXYZ'  # no vowels, as per FIGI spec
-_FIGI_PREFIXES = ['BB', 'BL', 'BM', 'BN', 'BP', 'BQ', 'BR', 'BS', 'BT', 'BV']
+# OMG FIGI 1.0: prefix must not be BS, BM, GG, GB, GH, KY or VG (ISIN collision guard).
+_FIGI_PREFIXES = ['BB', 'BL', 'BN', 'BP', 'BQ', 'BR', 'BT', 'BV']
 _FOREX_MAJORS = ['EUR', 'USD', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'NZD', 'SEK', 'NOK',
                  'DKK', 'SGD', 'HKD', 'MXN', 'ZAR', 'TRY', 'RUB', 'CNY', 'INR', 'BRL']
 _FOREX_RATES = {

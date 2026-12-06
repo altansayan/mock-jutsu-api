@@ -7,6 +7,12 @@ import random
 import unicodedata
 
 from .masker import apply_mask
+from .algorithms import to_ascii
+from .errors import InvalidParameterError, UnknownDataTypeError, check_choice
+import re as _re
+
+_EXPORT_FORMATS = {"json", "csv", "sql"}
+_SQL_IDENTIFIER = _re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}")
 from .generators.identity      import IdentityGenerator
 from .generators.financial     import FinancialGenerator
 from .generators.communication import CommunicationGenerator
@@ -553,39 +559,44 @@ class MockJutsuCore:
         if records is None:
             records = self.template(schema, count=count, locale=locale)
 
-        if format == 'json':
+        fmt = str(format).lower()
+        check_choice('format', fmt, _EXPORT_FORMATS, 'export')
+
+        if fmt == 'json':
             return json.dumps(records, ensure_ascii=False, indent=2)
 
-        if format == 'csv':
+        if fmt == 'csv':
+            # RFC 4180 quoting (embedded quotes doubled, CR/LF and commas quoted) via stdlib csv.
+            import csv
+            import io
             if not records:
                 return ''
-            headers = list(records[0].keys())
-            lines   = [','.join(headers)]
-            for row in records:
-                cells = []
-                for v in row.values():
-                    s = str(v)
-                    cells.append(f'"{s}"' if (',' in s or '"' in s) else s)
-                lines.append(','.join(cells))
-            return '\n'.join(lines)
+            buf = io.StringIO()
+            writer = csv.DictWriter(buf, fieldnames=list(records[0].keys()), lineterminator='\n')
+            writer.writeheader()
+            writer.writerows(records)
+            return buf.getvalue().rstrip('\n')
 
-        if format == 'sql':
-            if not records:
-                return ''
-            headers  = list(records[0].keys())
-            col_list = ', '.join(headers)
-            rows     = []
-            for row in records:
-                vals = []
-                for v in row.values():
-                    if isinstance(v, (int, float)):
-                        vals.append(str(v))
-                    else:
-                        vals.append("'" + str(v).replace("'", "''") + "'")
-                rows.append(f"  ({', '.join(vals)})")
-            return f"INSERT INTO {table} ({col_list}) VALUES\n" + ',\n'.join(rows) + ';'
-
-        return json.dumps(records, ensure_ascii=False, indent=2)
+        # fmt == 'sql'
+        if not records:
+            return ''
+        headers = list(records[0].keys())
+        for ident in [table, *headers]:
+            if not _SQL_IDENTIFIER.fullmatch(str(ident)):
+                raise InvalidParameterError(
+                    f"Invalid SQL identifier {ident!r}: use letters, digits and '_' only "
+                    "(must not start with a digit)")
+        col_list = ', '.join(headers)
+        rows = []
+        for row in records:
+            vals = []
+            for v in row.values():
+                if isinstance(v, (int, float)) and not isinstance(v, bool):
+                    vals.append(str(v))
+                else:
+                    vals.append("'" + str(v).replace("'", "''") + "'")
+            rows.append(f"  ({', '.join(vals)})")
+        return f"INSERT INTO {table} ({col_list}) VALUES\n" + ',\n'.join(rows) + ';'
 
     def masker(self, type_name: str, value: str) -> str:
         """Validate *value* for *type_name* and return its masked form.
@@ -611,9 +622,7 @@ class MockJutsuCore:
     @staticmethod
     def _normalize_name(s):
         """Lowercase + remove diacritics + remove non-ASCII for email use."""
-        normalized = unicodedata.normalize('NFD', s.lower())
-        ascii_only = ''.join(c for c in normalized if unicodedata.category(c) != 'Mn')
-        return ''.join(c if c.isalnum() else '' for c in ascii_only)
+        return ''.join(c for c in to_ascii(s).lower() if c.isalnum())
 
 
 jutsu = MockJutsuCore()

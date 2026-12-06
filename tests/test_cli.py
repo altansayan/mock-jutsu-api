@@ -19,6 +19,14 @@ from mockjutsu.cli import main, _REFERENCE
 # Helper — shared validation algorithms
 # ---------------------------------------------------------------------------
 
+
+def _usps_pub199_valid(val: str) -> bool:
+    """USPS Publication 199 v29 §4.6 MOD 10 (independent oracle — NOT Luhn).
+    From the right: positions 2,4,6… ×3, positions 3,5,7… ×1; check = position 1."""
+    rev = val[:-1][::-1]
+    total = 3 * sum(int(d) for d in rev[0::2]) + sum(int(d) for d in rev[1::2])
+    return (10 - total % 10) % 10 == int(val[-1])
+
 def _luhn_valid(s: str) -> bool:
     """Standard Luhn check for a full number string (last digit is check digit)."""
     digits = [int(c) for c in s]
@@ -448,7 +456,8 @@ class TestGenerateFinancial:
     def test_cardnum_mc_prefix_51_55(self, runner):
         for _ in range(5):
             val = _gen(runner, 'cardnum', '--network', 'mc')
-            assert val[:2] in ('51', '52', '53', '54', '55'), f"MC prefix wrong: {val}"
+            assert val[:2] in ('51', '52', '53', '54', '55') or 2221 <= int(val[:4]) <= 2720, \
+                f"MC prefix wrong (51-55 or 2221-2720): {val}"
 
     def test_cardnum_amex_prefix(self, runner):
         for _ in range(5):
@@ -457,7 +466,7 @@ class TestGenerateFinancial:
 
     def test_cardnetwork_valid(self, runner):
         val = _gen(runner, 'cardnetwork')
-        networks = {'VISA','MC','AMEX','TROY','JCB','DISCOVER','UNIONPAY','MIR','MAESTRO'}
+        networks = {'VISA','MASTERCARD','AMEX','DINERS','TROY','JCB','DISCOVER','UNIONPAY','MIR','MAESTRO','RUPAY'}
         assert val.upper() in networks, f"unknown cardnetwork: {val}"
 
     def test_cardtype(self, runner):
@@ -1303,7 +1312,7 @@ class TestGenerateEcommerce:
         val = _gen(runner, 'tracking_number', '--carrier', 'usps')
         assert re.match(r'^\d{22}$', val)
         assert val[:2] in ('92', '94', '70', '93', '95'), f"USPS prefix: {val}"
-        assert _luhn_valid(val), f"USPS Luhn failed: {val}"
+        assert _usps_pub199_valid(val), f"USPS Pub 199 check digit failed: {val}"
 
     def test_tracking_ups_format(self, runner):
         val = _gen(runner, 'tracking_number', '--carrier', 'ups')
@@ -2112,7 +2121,7 @@ class TestGenerateEcommerceExtra:
     def test_tracking_usps_luhn_repeated(self, runner):
         for _ in range(5):
             val = _gen(runner, 'tracking_number', '--carrier', 'usps')
-            assert _luhn_valid(val), f"USPS Luhn: {val}"
+            assert _usps_pub199_valid(val), f"USPS Pub 199: {val}"
 
     def test_tracking_fedex_repeated(self, runner):
         for _ in range(5):

@@ -6,6 +6,14 @@ Purpose: Cross-testing 146 parameters across 6 locales (TR, UK, US, DE, FR, RU).
 """
 
 import re
+
+
+def _usps_pub199_valid(val: str) -> bool:
+    """USPS Publication 199 v29 §4.6 MOD 10 (independent oracle — NOT Luhn).
+    From the right: positions 2,4,6… ×3, positions 3,5,7… ×1; check = position 1."""
+    rev = val[:-1][::-1]
+    total = 3 * sum(int(d) for d in rev[0::2]) + sum(int(d) for d in rev[1::2])
+    return (10 - total % 10) % 10 == int(val[-1])
 import pytest
 from mockjutsu.core import jutsu
 
@@ -357,10 +365,10 @@ def test_cardnum_troy_prefix_and_length():
 
 
 def test_cardnum_mir_prefix():
-    """Mir must start with 2200, 2201, or 2202."""
+    """Mir IIN range is 2200–2204 (ISO/IEC 7812 registry)."""
     for _ in range(50):
         val = jutsu.generate('cardnum', network='mir')
-        assert val[:4] in ('2200', '2201', '2202'), f"Mir prefix wrong: {val}"
+        assert 2200 <= int(val[:4]) <= 2204, f"Mir prefix wrong: {val}"
 
 
 def test_cvv3_is_3_digits():
@@ -2020,21 +2028,6 @@ def test_tx_hash_high_entropy():
 # Sprint 4A — E-Commerce
 # ---------------------------------------------------------------------------
 
-def _usps_luhn_valid(number: str) -> bool:
-    """USPS IMpb 22-digit: Luhn MOD-10 on all 22 digits must equal 0.
-    Reference: USPS Publication 97, Appendix F.
-    Known vector: 9400111899223397522384 → sum=70, 70%10=0 ✓
-    """
-    digits = [int(d) for d in number]
-    total = 0
-    for i, d in enumerate(reversed(digits)):
-        n = d * 2 if i % 2 == 1 else d
-        if n > 9:
-            n -= 9
-        total += n
-    return total % 10 == 0
-
-
 def _ups_check_valid(tracking: str) -> bool:
     """UPS 18-char tracking: 1Z + 15 alphanumeric + 1 check digit.
     Algorithm: translate letters A=10..Z=35, alternate ×1 / ×2,
@@ -2087,12 +2080,12 @@ def test_order_id_format():
 
 
 def test_tracking_number_usps():
-    """USPS tracking: 22 digits starting with 92/94, Luhn valid."""
+    """USPS tracking: 22 digits, Publication 199 §4.6 MOD 10 check digit."""
     for _ in range(100):
         val = str(jutsu.generate('tracking_number', carrier='usps'))
         assert re.match(r'^\d{22}$', val), f"USPS format wrong: {val}"
         assert val[:2] in ('92', '94', '70', '93', '95'), f"USPS prefix wrong: {val}"
-        assert _usps_luhn_valid(val), f"USPS Luhn failed: {val}"
+        assert _usps_pub199_valid(val), f"USPS Pub 199 check digit failed: {val}"
 
 
 def test_tracking_number_ups():
@@ -2712,7 +2705,7 @@ def test_license_format(locale, pattern):
 
 def test_cardnetwork_valid_values():
     """cardnetwork must be one of the known network names (uppercase)."""
-    valid = {'VISA', 'MC', 'AMEX', 'TROY', 'JCB', 'DISCOVER', 'UNIONPAY', 'MIR', 'MAESTRO'}
+    valid = {'VISA', 'MASTERCARD', 'AMEX', 'DINERS', 'TROY', 'JCB', 'DISCOVER', 'UNIONPAY', 'MIR', 'MAESTRO', 'RUPAY'}
     for _ in range(100):
         val = str(jutsu.generate('cardnetwork'))
         assert val in valid, f"cardnetwork unknown value: {val}"
@@ -3692,6 +3685,30 @@ def test_figi_known_vectors():
     ]
     for figi in known:
         assert _figi_check_valid(figi), f"Known valid FIGI failed: {figi}"
+
+
+# Source: OMG FIGI 1.0 specification — characters 1–2 must not be one of these
+# ISO 3166 codes, to avoid collisions with ISIN strings. GH and KY were added in
+# FIGI 1.0 via OMG issue FIGI-18 (https://issues.omg.org/issues/FIGI-18).
+# Deliberately NOT imported from the generator — this list is the external oracle.
+_FIGI_SPEC_FORBIDDEN_PREFIXES = {'BS', 'BM', 'GG', 'GB', 'GH', 'KY', 'VG'}
+
+
+def test_figi_prefix_not_forbidden_by_spec():
+    """FIGI prefix must never be an ISIN-colliding country code (OMG FIGI 1.0)."""
+    bad = set()
+    for _ in range(2000):
+        val = str(jutsu.generate('figi'))
+        if val[:2] in _FIGI_SPEC_FORBIDDEN_PREFIXES:
+            bad.add(val)
+    assert not bad, f"FIGI with forbidden prefix (OMG FIGI 1.0): {sorted(bad)[:5]}"
+
+
+def test_figi_prefix_consonants_only():
+    """Characters 1–2 are upper-case consonants (Y counts as a consonant) per Bloomberg FIGI allocation rules."""
+    for _ in range(500):
+        val = str(jutsu.generate('figi'))
+        assert re.match(r'^[B-DF-HJ-NP-TV-Z]{2}G', val), f"FIGI prefix must be consonants: {val}"
 
 
 def test_forex_pair_format():
