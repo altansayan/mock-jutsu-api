@@ -25,6 +25,7 @@ try:
 except (ImportError, AttributeError):
     import sre_parse                     # Python 3.10 fallback
     import sre_constants as SC
+from mockjutsu.errors import InvalidParameterError, UnknownDataTypeError
 import random
 import string
 
@@ -165,7 +166,7 @@ def generate_reverse_regex(pattern: str | None = None) -> str:
         parsed = sre_parse.parse(pattern)
         return _gen_sequence(parsed)
     except Exception:
-        return f"ERROR: Invalid pattern '{pattern}'"
+        raise InvalidParameterError(f"Invalid regex pattern {pattern!r}")
 
 
 # ── Generator class ───────────────────────────────────────────────────────────
@@ -177,4 +178,4 @@ class ReverseRegexGenerator:
         if data_type == 'reverse_regex':
             pattern = kwargs.get('pattern', None)
             return generate_reverse_regex(pattern)
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

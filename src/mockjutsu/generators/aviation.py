@@ -8,6 +8,7 @@ Standards / Algorithms:
   PNR code  — GDS Passenger Name Record: 6 uppercase alphanumeric, charset excludes 0, 1, I, O (visual ambiguity)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 
@@ -47,7 +48,7 @@ class AviationGenerator:
         if dt == 'pnr_code':
             return _generate_pnr_code()
 
-        return f"ERROR: Unknown aviation type '{dt}'"
+        raise UnknownDataTypeError(f"Unknown aviation type '{dt}'")
 
 
 def _generate_iata_ticket() -> str:

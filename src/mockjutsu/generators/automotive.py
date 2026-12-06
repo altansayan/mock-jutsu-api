@@ -18,6 +18,7 @@ Supported types:
 Zero external dependencies: json, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 
@@ -185,4 +186,4 @@ class AutomotiveGenerator:
             return generate_can_frame()
         if data_type == 'obd2_response':
             return generate_obd2_response()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

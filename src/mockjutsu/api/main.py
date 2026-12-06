@@ -97,16 +97,14 @@ async def list_types(cat: str = ""):
 async def generate(
     data_type: str,
     locale: str    = Query("TR",     description="TR · UK · US · DE · FR · RU"),
-    network: str   = Query("visa",   description="visa · mc · amex · troy · mir · jcb · discover · unionpay · maestro"),
-    currency: str  = Query("btc",    description="btc · eth"),
-    carrier: str   = Query("usps",   description="usps · ups · fedex · dhl"),
-    algorithm: str = Query("sha256", description="md5 · sha1 · sha256 · sha512 · sha3-256 · crc32 · adler32 · crc16"),
+    network: Optional[str]   = Query(None, description="visa · mastercard (mc) · amex · diners · discover · jcb · unionpay · maestro · mir · troy · rupay"),
+    currency: Optional[str]  = Query(None, description="btc · eth"),
+    carrier: Optional[str]   = Query(None, description="usps · ups · fedex · dhl"),
+    algorithm: Optional[str] = Query(None, description="md5 · sha1 · sha224 · sha256 · sha384 · sha512 · sha3-224/256/384/512 · crc32 · adler32 · crc16"),
     gender: Optional[str]   = Query(None, description="male · female"),
     min:    Optional[float] = Query(None, description="Minimum value for numeric types"),
     max:    Optional[float] = Query(None, description="Maximum value for numeric types"),
     amount: Optional[float] = Query(None, description="Payment amount for QR/transaction types"),
-    merchant: Optional[str] = Query(None, description="Merchant name for QR types"),
-    city:     Optional[str] = Query(None, description="Merchant city for QR types"),
     words:    Optional[int] = Query(None, description="Word count for mnemonic: 12 · 15 · 18 · 21 · 24"),
     pattern:  Optional[str] = Query(None, description="Regex pattern for reverse_regex type — e.g. [A-Z]{3}\\d{4}"),
     dims:     Optional[int] = Query(None, description="Vector dimensions for ai_embedding / ai_vector"),
@@ -120,20 +118,18 @@ async def generate(
     pair:     Optional[str] = Query(None, description="FX pair for forex_rate — e.g. EURUSD"),
 ):
     extra = {k: v for k, v in {
+        "network": network, "currency": currency, "carrier": carrier, "algorithm": algorithm,
         "gender": gender, "min": min, "max": max, "amount": amount,
-        "merchant": merchant, "city": city, "words": words, "pattern": pattern,
+        "words": words, "pattern": pattern,
         "dims": dims, "nnz": nnz, "secret": secret, "payload": payload,
         "format": format, "start": start, "end": end, "pair": pair,
     }.items() if v is not None}
 
-    result = jutsu.generate(
-        data_type, locale=locale, network=network,
-        currency=currency, carrier=carrier, algorithm=algorithm, **extra,
-    )
-    if mask and "ERROR" not in str(result):
+    result = jutsu.generate(data_type, locale=locale, **extra)
+    if mask:
         result = apply_mask(data_type, result)
 
-    ok = "ERROR" not in str(result)
+    ok = True
     return {
         "type":   data_type,
         "locale": locale,
@@ -223,3 +219,16 @@ async def export(req: ExportRequest):
         "format": req.format,
         "result": output,
     }
+
+
+# ── Error handling ────────────────────────────────────────────────────────────
+from fastapi import Request                      # noqa: E402
+from fastapi.responses import JSONResponse        # noqa: E402
+from mockjutsu.errors import MockJutsuError, UnknownDataTypeError  # noqa: E402
+
+
+@app.exception_handler(MockJutsuError)
+async def _mockjutsu_error(_request: Request, exc: MockJutsuError):
+    """Invalid input → 4xx with a clear message (never HTTP 200 with an 'ERROR' string)."""
+    status = 404 if isinstance(exc, UnknownDataTypeError) else 422
+    return JSONResponse(status_code=status, content={"status": "error", "error": str(exc)})

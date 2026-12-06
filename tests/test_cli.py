@@ -1443,8 +1443,8 @@ class TestGenerateEdgeCases:
 
     def test_invalid_type_shows_error(self, runner):
         r = runner.invoke(main, ['generate', 'xyzzy_nonexistent_type'])
-        assert r.exit_code == 0
-        assert 'ERROR' in r.output
+        assert r.exit_code == 1
+        assert 'Unknown data type' in r.output
 
 
 # ===========================================================================
@@ -2699,7 +2699,7 @@ _FLAG_DEFAULTS: dict[str, str] = {
     '--nnz':       '8',
     '--secret':    'ninja',
     '--payload':   'mock',
-    '--format':    'json',
+    '--format':    'hex',
     '--count':     '3',
     '--table':     'mock_data',
     '--start':     '2020-01-01',

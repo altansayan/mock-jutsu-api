@@ -622,7 +622,18 @@ _CAT_COLORS = {
 }
 
 
-@click.group(invoke_without_command=True)
+class _MockJutsuGroup(click.Group):
+    """Turn invalid input (MockJutsuError) into a clean 'Error: ...' message and exit code 1."""
+
+    def invoke(self, ctx):
+        from mockjutsu.errors import MockJutsuError
+        try:
+            return super().invoke(ctx)
+        except MockJutsuError as exc:
+            raise click.ClickException(str(exc)) from None
+
+
+@click.group(cls=_MockJutsuGroup, invoke_without_command=True)
 @click.pass_context
 def main(ctx):
     """Mock Jutsu - The Ultimate Algorithmic Mock Data Engine"""
@@ -635,17 +646,15 @@ def main(ctx):
 @main.command()
 @click.argument('data_type', required=False)
 @click.option('--locale',    default='TR',     help='Locale: TR UK US DE FR RU')
-@click.option('--network',   default='visa',   help='Card network: visa mc amex troy mir')
-@click.option('--currency',  default='btc',    help='Crypto currency: btc eth')
-@click.option('--carrier',   default='usps',   help='Tracking carrier: usps ups fedex')
-@click.option('--algorithm', default='sha256', help='Hash algorithm: md5 sha1 sha224 sha256 sha384 sha512 sha3-224 sha3-256 sha3-384 sha3-512 crc32 adler32 crc16')
+@click.option('--network',   default=None,     help='Card network: visa mastercard(mc) amex diners discover jcb unionpay maestro mir troy rupay')
+@click.option('--currency',  default=None,     help='Crypto currency: btc eth')
+@click.option('--carrier',   default=None,     help='Tracking carrier: usps ups fedex dhl')
+@click.option('--algorithm', default=None,     help='Hash algorithm: md5 sha1 sha224 sha256 sha384 sha512 sha3-224 sha3-256 sha3-384 sha3-512 crc32 adler32 crc16')
 @click.option('--prefix',    default='',       help='Prefix for IDs (e.g. TCKN)')
 @click.option('--gender',    default='',       help='Gender: male/female')
 @click.option('--min',       default=None,     help='Minimum value', type=float)
 @click.option('--max',       default=None,     help='Maximum value', type=float)
 @click.option('--amount',    default=None,     help='Amount for QR/Transactions', type=float)
-@click.option('--merchant',  default='MOCK STORE', help='Merchant name')
-@click.option('--city',      default='ISTANBUL', help='Merchant city')
 @click.option('--words',     default=None,     help='Word count for mnemonic (12, 15, 18, 21, 24)', type=int)
 @click.option('--pattern',   default=None,     help='Regex pattern for reverse_regex type (e.g. "[A-Z]{3}\\d{4}")')
 @click.option('--dims',      default=None,     help='Vector dimension for ai_embedding / ai_vector / ai_sparse_vector', type=int)
@@ -658,7 +667,7 @@ def main(ctx):
 @click.option('--start',    default=None,     help='Start date YYYY-MM-DD for date_between type')
 @click.option('--end',      default=None,     help='End date YYYY-MM-DD for date_between type')
 @click.option('--pair',     default=None,     help='Currency pair for forex_rate (e.g. EUR/USD)')
-def generate(data_type, locale, network, currency, carrier, algorithm, prefix, gender, min, max, amount, merchant, city, words, pattern, dims, nnz, secret, payload, color_format, mask, bin8, start, end, pair):
+def generate(data_type, locale, network, currency, carrier, algorithm, prefix, gender, min, max, amount, words, pattern, dims, nnz, secret, payload, color_format, mask, bin8, start, end, pair):
     """Generate mock data.  Example: mockjutsu generate tckn --locale TR"""
     if not data_type:
         click.echo("Error: specify a type. Run 'mockjutsu list' to see all types.")
@@ -671,8 +680,10 @@ def generate(data_type, locale, network, currency, carrier, algorithm, prefix, g
         'min': min,
         'max': max,
         'amount': amount,
-        'merchant': merchant,
-        'city': city,
+        'network': network,
+        'currency': currency,
+        'carrier': carrier,
+        'algorithm': algorithm,
         'words': words,
         'pattern': pattern,
         'dims': dims,
@@ -686,14 +697,12 @@ def generate(data_type, locale, network, currency, carrier, algorithm, prefix, g
     }
     kwargs = {k: v for k, v in raw_kwargs.items() if v is not None and v != ''}
 
-    result = jutsu.generate(data_type, locale=locale, network=network,
-                            currency=currency, carrier=carrier, algorithm=algorithm, **kwargs)
-    if mask and "ERROR" not in str(result):
+    result = jutsu.generate(data_type, locale=locale, **kwargs)
+    if mask:
         from mockjutsu.masker import apply_mask
         mask_type = (data_type + "_bin8") if (bin8 and data_type == "cardnum") else data_type
         result = apply_mask(mask_type, result)
-    color  = 'red' if "ERROR" in str(result) else 'green'
-    click.echo(click.style(str(result), fg=color, bold=True))
+    click.echo(click.style(str(result), fg='green', bold=True))
 
 
 @main.command(name='list')
@@ -837,10 +846,10 @@ def company(locale, count):
 @click.argument('data_type')
 @click.option('--count',     default=10,       help='Number of values to generate', type=int)
 @click.option('--locale',    default='TR',     help='Locale: TR UK US DE FR RU')
-@click.option('--network',   default='visa',   help='Card network: visa mc amex troy mir')
-@click.option('--currency',  default='btc',    help='Crypto currency: btc eth')
-@click.option('--carrier',   default='usps',   help='Tracking carrier: usps ups fedex')
-@click.option('--algorithm', default='sha256', help='Hash algorithm')
+@click.option('--network',   default=None,     help='Card network: visa mastercard(mc) amex diners discover jcb unionpay maestro mir troy rupay')
+@click.option('--currency',  default=None,     help='Crypto currency: btc eth')
+@click.option('--carrier',   default=None,     help='Tracking carrier: usps ups fedex dhl')
+@click.option('--algorithm', default=None,     help='Hash algorithm')
 @click.option('--prefix',    default='',       help='Prefix for IDs')
 @click.option('--gender',    default='',       help='Gender: male/female')
 @click.option('--min',       default=None,     help='Minimum value', type=float)

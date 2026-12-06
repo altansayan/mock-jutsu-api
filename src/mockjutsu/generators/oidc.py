@@ -14,6 +14,7 @@ Supported types:
 Zero external dependencies: hashlib, hmac, secrets, base64, json (all stdlib).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import base64
 import hashlib
 import hmac as _hmac
@@ -207,4 +208,4 @@ class OidcGenerator:
             return generate_jwks()
         if data_type == 'oidc_token':
             return generate_oidc_token()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

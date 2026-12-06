@@ -6,6 +6,7 @@ CEF log (ArcSight/SIEM format), X.509 certificate fields, pcap hex dump.
 All output is algorithmically generated — not cryptographically valid.
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 import secrets
@@ -235,4 +236,4 @@ class SecurityGenerator:
             return generate_password_hash()
         if data_type == 'cve_id':
             return generate_cve_id()
-        return f"ERROR: Unknown security type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown security type '{data_type}'")

@@ -142,7 +142,7 @@ async def generate_data(
         "type":   data_type,
         "result": result,
         "masked": mask,
-        "status": "success" if "ERROR" not in str(result) else "error",
+        "status": "success",
     }
 
 
@@ -301,3 +301,16 @@ async def list_types(cat: Optional[str] = None):
 async def health():
     """Simple health check."""
     return {"status": "alive"}
+
+
+# ── Error handling ────────────────────────────────────────────────────────────
+from fastapi import Request                      # noqa: E402
+from fastapi.responses import JSONResponse        # noqa: E402
+from mockjutsu.errors import MockJutsuError, UnknownDataTypeError  # noqa: E402
+
+
+@app.exception_handler(MockJutsuError)
+async def _mockjutsu_error(_request: Request, exc: MockJutsuError):
+    """Invalid input → 4xx with a clear message (never HTTP 200 with an 'ERROR' string)."""
+    status = 404 if isinstance(exc, UnknownDataTypeError) else 422
+    return JSONResponse(status_code=status, content={"status": "error", "error": str(exc)})

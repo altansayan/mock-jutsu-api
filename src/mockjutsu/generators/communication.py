@@ -3,6 +3,7 @@ mock-jutsu — Official Communication Generator (Regulatory & Combinatorial)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 
@@ -172,4 +173,4 @@ class CommunicationGenerator:
             prefixes = ["user", "test", "mock", "dev", "demo", "sandbox", "ninja"]
             return f"{random.choice(prefixes)}{random.randrange(9900) + 100}@{domain}"
 
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

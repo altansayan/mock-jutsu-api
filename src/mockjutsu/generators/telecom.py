@@ -14,6 +14,7 @@ Entropy:
   MSISDN : ~10^8 per locale (locale-fixed prefix + 8-9 random digits)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 from mockjutsu.algorithms import luhn_check_digit
@@ -186,4 +187,4 @@ class TelecomGenerator:
             return self.generate_imsi(locale)
         if dt == "msisdn":
             return self.generate_msisdn(locale)
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

@@ -9,6 +9,7 @@ Standards:
   block_hash  — same format as tx_hash per chain
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import hashlib
 import random
 import secrets
@@ -204,7 +205,7 @@ class CryptoGenerator:
             hex_lower = raw.hex()
             return f"0x{hex_lower[:4]}...{hex_lower[-4:]}"
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── BIP-39 Mnemonic ───────────────────────────────────────────────────────
 

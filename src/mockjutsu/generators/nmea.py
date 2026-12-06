@@ -21,6 +21,7 @@ Coordinate encoding:
 Zero external dependencies: datetime, json, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import json
 import random
@@ -156,4 +157,4 @@ class NmeaGenerator:
             return generate_nmea_gpgga()
         if data_type == 'nmea_gprmc':
             return generate_nmea_gprmc()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

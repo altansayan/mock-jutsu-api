@@ -89,12 +89,11 @@ def test_all_words_in_wordlist(word_count):
 # ── Fallback test ─────────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("invalid_count", [0, 1, 7, 11, 13, 25, 100])
-def test_invalid_word_count_falls_back_to_12(invalid_count):
-    """Invalid word counts must silently fall back to 12."""
-    mnemonic = jutsu.generate('mnemonic', words=invalid_count)
-    assert not mnemonic.startswith("ERROR")
-    assert len(mnemonic.split()) == 12
-    assert validate_bip39_checksum(mnemonic)
+def test_invalid_word_count_raises(invalid_count):
+    """BIP-39 only defines 12/15/18/21/24 words — anything else must raise (no silent fallback to 12)."""
+    from mockjutsu.errors import InvalidParameterError
+    with pytest.raises(InvalidParameterError):
+        jutsu.generate('mnemonic', words=invalid_count)
 
 
 def test_no_words_arg_defaults_to_12():

@@ -743,10 +743,11 @@ def test_taxid_locale_aware():
 
 
 def test_defensive_null_safety():
-    """Core must return ERROR for null/empty/unknown inputs."""
-    assert "ERROR" in jutsu.generate(None)
-    assert "ERROR" in jutsu.generate("")
-    assert "ERROR" in jutsu.generate("unknown_random_type_xyz")
+    """Core must raise UnknownDataTypeError for null/empty/unknown inputs."""
+    from mockjutsu.errors import UnknownDataTypeError
+    for bad in (None, "", "unknown_random_type_xyz"):
+        with pytest.raises(UnknownDataTypeError):
+            jutsu.generate(bad)
 
 
 # ---------------------------------------------------------------------------

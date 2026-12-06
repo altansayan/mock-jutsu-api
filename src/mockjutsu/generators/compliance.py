@@ -3,6 +3,7 @@ mock-jutsu — Compliance / KYC / AML Generator
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import uuid
 from datetime import datetime
@@ -109,4 +110,4 @@ class ComplianceGenerator:
             last8 = full.replace('-', '')[-8:]
             return f"****-****-****-****-{last8}"
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")

@@ -4,6 +4,7 @@ SWIFT MT103, ISO 20022 Pain.001, NACHA ACH, SEPA Mandate, Fedwire
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 from datetime import datetime, timezone, timedelta
@@ -419,4 +420,4 @@ class PaymentsGenerator:
             return _sepa_mandate(strict=strict)
         elif data_type == "fedwire":
             return _fedwire()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

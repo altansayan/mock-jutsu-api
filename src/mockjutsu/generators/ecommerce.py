@@ -10,6 +10,7 @@ Standards / Algorithms:
   Order ID      — ORD- prefix + CSPRNG alphanumeric suffix
 """
 
+from mockjutsu.errors import InvalidParameterError, UnknownDataTypeError
 import random
 import secrets
 import string
@@ -86,7 +87,7 @@ class EcommerceGenerator:
         if dt == 'dhl_tracking':
             return self._tracking_dhl()
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── SKU ───────────────────────────────────────────────────────────────────
 
@@ -113,7 +114,11 @@ class EcommerceGenerator:
             return self._tracking_ups()
         if carrier == 'fedex':
             return self._tracking_fedex()
-        return self._tracking_usps()  # default
+        if carrier == 'dhl':
+            return self._tracking_dhl()
+        if carrier == 'usps':
+            return self._tracking_usps()
+        raise InvalidParameterError(f"Unknown carrier {carrier!r}. Allowed: dhl, fedex, ups, usps")
 
     def _tracking_usps(self) -> str:
         """USPS IMpb 22-digit: prefix(2) + 19 random digits + MOD 10 check digit.

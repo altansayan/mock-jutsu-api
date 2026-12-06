@@ -9,6 +9,7 @@ Format rules:
   follower_count    — realistic distribution (power law: most accounts have few followers)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 import string
@@ -70,7 +71,7 @@ class SocialGenerator:
         if dt == 'follower_count':
             return str(self._follower_count())
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── Username ──────────────────────────────────────────────────────────────
 

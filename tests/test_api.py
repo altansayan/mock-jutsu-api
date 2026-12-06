@@ -74,8 +74,9 @@ class TestGenerateEndpoint:
 
     def test_generate_unknown_type_returns_error_status(self):
         r = client.get("/generate/xyzzy_nonexistent")
-        assert r.status_code == 200
+        assert r.status_code == 404
         assert r.json()["status"] == "error"
+        assert "Unknown data type" in r.json()["error"]
 
     def test_generate_response_has_required_fields(self):
         r = client.get("/generate/uuid")
@@ -97,7 +98,7 @@ class TestGenerateEndpoint:
         assert result.startswith("3")
 
     def test_generate_currency_param(self):
-        r = client.get("/generate/eth_address?currency=eth")
+        r = client.get("/generate/crypto_address?currency=eth")
         assert r.status_code == 200
         assert str(r.json()["result"]).startswith("0x")
 

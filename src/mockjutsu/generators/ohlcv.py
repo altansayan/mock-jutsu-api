@@ -16,6 +16,7 @@ GBM price model (zero external dependencies):
 Zero external dependencies: datetime, json, math, random, uuid (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import json
 import math
@@ -190,4 +191,4 @@ class OhlcvGenerator:
             return generate_ohlcv_candles()
         if data_type == 'market_tick':
             return generate_market_tick()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

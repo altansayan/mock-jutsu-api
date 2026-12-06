@@ -13,6 +13,7 @@ CAMT.053 amounts use dot decimal (500.00) per ISO 20022.
 Zero external dependencies: datetime, random (all stdlib).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import random
 import uuid
@@ -217,4 +218,4 @@ class BankStatementGenerator:
             return generate_mt940(locale=locale)
         if data_type == 'camt053':
             return generate_camt053(locale=locale)
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

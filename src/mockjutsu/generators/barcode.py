@@ -14,6 +14,7 @@ Entropy:
   GS1-128 : ~10^18 (GTIN-14 × lot serial space)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 from mockjutsu.algorithms import gs1_mod10_check
 import secrets
@@ -153,4 +154,4 @@ class BarcodeGenerator:
             return self.generate_isbn10()
         if dt == "gs1128":
             return self.generate_gs1_128()
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

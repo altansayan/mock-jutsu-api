@@ -4,6 +4,7 @@ Standards: ISO 8583-1:1993 v1987, ISO 9564-1:2011, EMV v4.3
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 import secrets
@@ -297,4 +298,4 @@ class CardPhysicsGenerator:
         if dt == 'iso8583_reversal':      return self.iso8583_reversal(locale)
         if dt == 'atm_session':           return self.atm_session(locale)
         if dt == 'pos_receipt':           return self.pos_receipt(locale)
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

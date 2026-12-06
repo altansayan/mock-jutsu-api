@@ -18,6 +18,7 @@ Both produce JSON objects with:
 Zero external dependencies: datetime, json, random, uuid (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import json
 import random
@@ -164,4 +165,4 @@ class TelemetryGenerator:
             return generate_fdr_record()
         if data_type == 'drone_telemetry':
             return generate_drone_telemetry()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

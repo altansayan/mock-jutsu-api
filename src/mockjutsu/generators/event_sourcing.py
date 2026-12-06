@@ -14,6 +14,7 @@ Supported types:
 Zero external dependencies: datetime, json, random, uuid (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import json
 import random
@@ -212,4 +213,4 @@ class EventSourcingGenerator:
             return generate_event_stream()
         if data_type == 'cdc_event':
             return generate_cdc_event()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

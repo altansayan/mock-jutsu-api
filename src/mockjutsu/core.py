@@ -9,6 +9,7 @@ import unicodedata
 from .masker import apply_mask
 from .algorithms import to_ascii
 from .errors import InvalidParameterError, UnknownDataTypeError, check_choice
+from .params import normalise_locale, validate_params
 import re as _re
 
 _EXPORT_FORMATS = {"json", "csv", "sql"}
@@ -321,11 +322,59 @@ _INTL_IDS_TYPES = {
 }
 
 
+
+# Every data type the public API accepts. generate() rejects anything else.
+ALL_TYPES = frozenset().union(
+    _IDENTITY_TYPES,
+    _FINANCIAL_TYPES,
+    _COMM_TYPES,
+    _META_TYPES,
+    _REVERSE_REGEX_TYPES,
+    _BANKING_TYPES,
+    _CORPORATE_TYPES,
+    _HEALTH_TYPES,
+    _COMMERCE_TYPES,
+    _IOT_TYPES,
+    _BARCODE_TYPES,
+    _TELECOM_TYPES,
+    _SECURITIES_TYPES,
+    _CRYPTO_TYPES,
+    _COMPLIANCE_TYPES,
+    _ECOMMERCE_TYPES,
+    _LOCATION_TYPES,
+    _SOCIAL_TYPES,
+    _HARDWARE_TYPES,
+    _CARDPHYSICS_TYPES,
+    _CYBERSEC_TYPES,
+    _AVIATION_TYPES,
+    _FIDO2_TYPES,
+    _WALLET_TYPES,
+    _AI_VECTOR_TYPES,
+    _OIDC_TYPES,
+    _BANK_STATEMENT_TYPES,
+    _EDI_TYPES,
+    _EVENT_SOURCING_TYPES,
+    _TELEMETRY_TYPES,
+    _CRYPTO_FUZZ_TYPES,
+    _MRZ_TYPES,
+    _OHLCV_TYPES,
+    _NMEA_TYPES,
+    _PROMETHEUS_TYPES,
+    _GAMEDEV_TYPES,
+    _UBL_TYPES,
+    _AUTOMOTIVE_TYPES,
+    _TLE_TYPES,
+    _PAYMENTS_TYPES,
+    _INTL_IDS_TYPES,
+    {'apppassword', 'cardowner'},
+)
+
+
 class MockJutsuCore:
     """Master orchestrator — 6 locales, 182 data types."""
 
     def __init__(self, locale='TR'):
-        self.locale     = str(locale).upper()
+        self.locale     = normalise_locale(locale)
         self.identity   = IdentityGenerator()
         self.financial  = FinancialGenerator()
         self.comm       = CommunicationGenerator()
@@ -372,11 +421,14 @@ class MockJutsuCore:
 
     def generate(self, data_type, **kwargs):
         if not data_type:
-            return "ERROR: Missing DataType"
+            raise UnknownDataTypeError("Missing data type. Run 'mockjutsu list' to see all types.")
         dt     = str(data_type).lower().strip()
-        locale = str(kwargs.pop('locale', self.locale)).upper()
+        if dt not in ALL_TYPES:
+            raise UnknownDataTypeError(f"Unknown data type '{dt}'. Run 'mockjutsu list' to see all types.")
+        locale = normalise_locale(kwargs.pop('locale', self.locale))
         prefix = str(kwargs.pop('prefix', ''))
         mask   = bool(kwargs.pop('mask', False))
+        validate_params(dt, kwargs)
 
         result = ""
         if dt == 'apppassword':
@@ -465,13 +517,16 @@ class MockJutsuCore:
             result = self.intl_ids.generate(dt, **kwargs)
         elif dt in _COMPLIANCE_TYPES:
             result = self.compliance.generate(dt, locale=locale, **kwargs)
-        else:
-            return f"ERROR: Unknown DataType '{dt}'"
+        else:  # pragma: no cover — ALL_TYPES and this dispatch table must stay in sync
+            raise UnknownDataTypeError(f"Data type '{dt}' is registered but has no dispatcher")
 
-        if prefix and not str(result).startswith("ERROR"):
+        if result is None:  # a registered type that its generator does not implement
+            raise UnknownDataTypeError(f"Data type '{dt}' is registered but not implemented")
+
+        if prefix:
             result = f"{prefix}{result}"
 
-        if mask and not str(result).startswith("ERROR"):
+        if mask:
             result = apply_mask(dt, str(result))
 
         return result
@@ -480,6 +535,8 @@ class MockJutsuCore:
 
     def bulk(self, data_type, count=10, **kwargs):
         """Generate a list of values for the same data type."""
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise InvalidParameterError(f"count must be a non-negative integer, got {count!r}")
         return [self.generate(data_type, **kwargs) for _ in range(count)]
 
     # ── Template ────────────────────────────────────────────────────────────────
@@ -491,9 +548,14 @@ class MockJutsuCore:
           - dict:        {field_name: data_type}  — custom field names
           - list/tuple:  [data_type, ...]          — field name equals type name
         """
-        loc = str(locale).upper()
+        loc = normalise_locale(locale)
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise InvalidParameterError(f"count must be a non-negative integer, got {count!r}")
         if isinstance(schema, (list, tuple)):
             schema = {t: t for t in schema}
+        for field, dt in schema.items():   # fail before generating anything
+            if str(dt).lower().strip() not in ALL_TYPES:
+                raise UnknownDataTypeError(f"Unknown data type '{dt}' for field '{field}'")
         return [
             {key: self.generate(dt, locale=loc) for key, dt in schema.items()}
             for _ in range(count)
@@ -503,7 +565,7 @@ class MockJutsuCore:
 
     def profile(self, locale='TR'):
         """Generate a complete, consistent person profile for a given locale."""
-        l      = str(locale).upper()
+        l      = normalise_locale(locale)
         gender = random.choice(['male', 'female'])
         fn     = self.identity.generate('firstname', locale=l, gender=gender)
         ln     = self.identity.generate('lastname',  locale=l, gender=gender)
@@ -539,7 +601,7 @@ class MockJutsuCore:
 
     def company(self, locale='TR'):
         """Generate a complete company profile for a given locale."""
-        l = str(locale).upper()
+        l = normalise_locale(locale)
         return {
             "id":          str(self.meta.generate('uuid')),
             "name":        self.corporate.generate('company_name', locale=l),

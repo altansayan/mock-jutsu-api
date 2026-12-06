@@ -3,6 +3,7 @@ mock-jutsu — Corporate Generator (Company Names, Job Titles)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 
 COMPANY_WORDS = {
@@ -103,4 +104,4 @@ class CorporateGenerator:
             return self.generate_company_name(locale)
         if dt in ("job_title", "occupation", "jobtitle"):
             return self.generate_job_title(locale)
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

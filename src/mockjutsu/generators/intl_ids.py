@@ -3,6 +3,7 @@ mock-jutsu — International National ID & Tax Number Generator
 48 country-specific identity, tax, and business numbers with correct checksums.
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
+from mockjutsu.errors import UnknownDataTypeError
 import random
 from collections import Counter
 from mockjutsu.algorithms import luhn_check_digit, iso7064_mod11_10_check, verhoeff_check, ee_lt_check
@@ -813,4 +814,6 @@ class IntlIdsGenerator:
             'eg_tn':            self.gen_eg_tn,
         }
         fn = _MAP.get(data_type)
-        return fn() if fn else f"ERROR: Unknown intl_id type '{data_type}'"
+        if fn is None:
+            raise UnknownDataTypeError(f"Unknown intl_id type '{data_type}'")
+        return fn()

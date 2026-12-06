@@ -8,6 +8,7 @@ Standards:
   Country Code         — ISO 3166-1 alpha-2
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 
@@ -73,7 +74,7 @@ class LocationGenerator:
         if dt == 'coordinates':
             return self._coordinates(loc)
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── Coordinate helpers ────────────────────────────────────────────────────
 

@@ -4,6 +4,7 @@ Standards: ISO/IEC 7813 (Magnetic Stripe), ISO 9564-1:2011 (PIN Block), EMV v4.3
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 from datetime import datetime
 
@@ -123,4 +124,4 @@ class HardwareGenerator:
         if dt == 'pin_block':      return self.generate_pin_block()
         if dt == 'pin_block_fmt3': return self.generate_pin_block_fmt3()
 
-        return "HARDWARE_DATA"
+        raise UnknownDataTypeError(f"Unknown hardware type '{dt}'")

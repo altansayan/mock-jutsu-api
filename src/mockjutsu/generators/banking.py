@@ -3,6 +3,7 @@ mock-jutsu — Banking Generator (BIC/SWIFT, Routing, Sort Code, BIK, Transactio
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import string
 import secrets
@@ -330,4 +331,4 @@ class BankingGenerator:
             return self.generate_check_number_masked()
         if dt == "payment_reference_masked":
             return self.generate_payment_reference_masked()
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

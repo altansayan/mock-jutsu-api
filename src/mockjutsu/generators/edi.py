@@ -13,6 +13,7 @@ Supported types:
 Zero external dependencies: datetime, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import random
 
@@ -165,4 +166,4 @@ class EdiGenerator:
             return generate_edi_850()
         if data_type == 'edifact_orders':
             return generate_edifact_orders()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

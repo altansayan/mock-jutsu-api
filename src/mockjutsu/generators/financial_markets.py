@@ -12,6 +12,7 @@ Standards:
                CheckSum   = sum of all bytes before tag-10 field, mod 256
 """
 
+from mockjutsu.errors import InvalidParameterError, UnknownDataTypeError
 import base64
 import hashlib
 import hmac
@@ -227,7 +228,7 @@ class FinancialMarketsGenerator:
         if dt == 'nsin':
             return self._nsin(loc)
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── ISIN ─────────────────────────────────────────────────────────────────
 
@@ -480,18 +481,25 @@ class FinancialMarketsGenerator:
 
     @staticmethod
     def _forex_rate(pair_str: str) -> str:
-        """Return a realistic exchange rate for a known pair, or random 0.5–150."""
-        if '/' in pair_str:
-            parts = pair_str.upper().split('/')
-            if len(parts) == 2:
-                key = (parts[0], parts[1])
-                if key in _FOREX_RATES:
-                    lo, hi = _FOREX_RATES[key]
-                    v = round(lo + (hi - lo) * random.random(), 4)
-                    return f"{v:.4f}"
-        # Fallback: plausible random rate
-        v = round(0.5 + random.random() * 149.5, 4)
-        return f"{v:.4f}"
+        """Realistic rate for a supported pair ('EUR/USD' or 'EURUSD'); inverse pairs are derived.
+
+        No pair → a random supported pair. Unsupported pair → InvalidParameterError
+        (it used to return a random number between 0.5 and 150).
+        """
+        raw = str(pair_str or '').strip().upper().replace('/', '').replace('-', '')
+        if not raw:
+            lo, hi = _FOREX_RATES[random.choice(list(_FOREX_RATES))]
+            return f"{lo + (hi - lo) * random.random():.4f}"
+        if len(raw) == 6:
+            base, quote = raw[:3], raw[3:]
+            if (base, quote) in _FOREX_RATES:
+                lo, hi = _FOREX_RATES[(base, quote)]
+                return f"{lo + (hi - lo) * random.random():.4f}"
+            if (quote, base) in _FOREX_RATES:
+                lo, hi = _FOREX_RATES[(quote, base)]
+                return f"{1 / (lo + (hi - lo) * random.random()):.6f}"
+        supported = ', '.join(sorted(f"{b}/{q}" for b, q in _FOREX_RATES))
+        raise InvalidParameterError(f"Unsupported currency pair {pair_str!r}. Supported (and their inverses): {supported}")
 
     @staticmethod
     def _ric(locale: str) -> str:

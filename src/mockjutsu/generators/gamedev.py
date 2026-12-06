@@ -19,6 +19,7 @@ Supported types:
 Zero external dependencies: json, math, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import math
 import random
@@ -152,4 +153,4 @@ class GameDevGenerator:
             return generate_quaternion()
         if data_type == 'navmesh_path':
             return generate_navmesh_path()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

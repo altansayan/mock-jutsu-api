@@ -18,6 +18,7 @@ Supported types:
 Zero external dependencies: base64, datetime, json, random, uuid (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import base64
 import datetime
 import json
@@ -258,4 +259,4 @@ class UblGenerator:
             return generate_ubl_invoice()
         if data_type == 'xmldsig':
             return generate_xmldsig()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

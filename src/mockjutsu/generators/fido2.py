@@ -16,6 +16,7 @@ CBOR encoding (RFC 7049):
   unsigned int, negative int, byte string, text string, map.
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import base64
 import hashlib
 import json
@@ -194,4 +195,4 @@ class Fido2Generator:
             return generate_webauthn_credential()
         if data_type == 'fido2_assertion':
             return generate_fido2_assertion()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

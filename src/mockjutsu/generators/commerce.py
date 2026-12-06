@@ -3,6 +3,7 @@ mock-jutsu — Commerce Generator (Currency, Tax Rate, Invoice, VIN, Vehicle)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 
@@ -237,4 +238,4 @@ class CommerceGenerator:
             return self.generate_vin(l)
         if dt == "vehicle":
             return self.generate_vehicle(l)
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

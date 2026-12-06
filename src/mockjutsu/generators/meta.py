@@ -3,6 +3,7 @@ mock-jutsu — Meta Generator (Combinatorial User Agent + Security Data + Tech)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import InvalidParameterError, UnknownDataTypeError
 import uuid
 import time
 import hmac
@@ -346,8 +347,7 @@ class MetaGenerator:
             if algorithm == 'crc16':
                 return f"{_crc16_ccitt(data):04x}"
 
-            # Fallback: sha256
-            return hashlib.sha256(data).hexdigest()
+            raise InvalidParameterError(f"Unknown hash algorithm {algorithm!r}")
 
         if dt == 'mac_address':
             oui    = random.choice(OUI_PREFIXES)
@@ -379,7 +379,7 @@ class MetaGenerator:
                 return f"hsl({int(h * 360)}, {int(s * 100)}%, {int(l_val * 100)}%)"
             if fmt == 'name':
                 return name
-            return hex_val
+            raise InvalidParameterError(f"Unknown color format {fmt!r}. Allowed: hex, rgb, hsl, name")
 
         # ── Security / API types ─────────────────────────────────────────────
 
@@ -416,8 +416,8 @@ class MetaGenerator:
             start = date.fromisoformat(str(start_raw)) if start_raw else date.today() - timedelta(days=365 * 5)
             end   = date.fromisoformat(str(end_raw))   if end_raw   else date.today()
             delta = (end - start).days
-            if delta <= 0:
-                return start.strftime('%Y-%m-%d')
+            if delta < 0:
+                raise InvalidParameterError(f"date_between: start {start} is after end {end}")
             return (start + timedelta(days=random.randint(0, delta))).strftime('%Y-%m-%d')
 
         if dt == 'date_this_year':
@@ -472,4 +472,4 @@ class MetaGenerator:
         if dt == 'uri_path':
             return random.choice(_URI_PATHS)
 
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

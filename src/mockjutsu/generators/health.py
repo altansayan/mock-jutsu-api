@@ -14,6 +14,7 @@ Entropy:
   dicom_uid   : 128-bit random decimal → ~3.4×10^38
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 import secrets
@@ -351,4 +352,4 @@ class HealthGenerator:
             return self.generate_fhir_patient(locale)
         if dt == "dicomuid":
             return self.generate_dicom_uid()
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")
