@@ -2,6 +2,40 @@
 
 All notable changes to Mock Jutsu are documented here.
 
+## [Unreleased] — planned 1.2.0
+
+A full audit (all 390 types × 6 locales, external validators, published specs)
+found invalid output in a few types and — more often — silent fallbacks on
+unknown parameter values. Every fix below has a spec-oracle test whose expected
+values come from the standard, not from Mock Jutsu's own tables.
+
+### Breaking
+- **Invalid input raises instead of falling back.** Unknown type, unsupported locale,
+  unknown/misspelled parameter or invalid value → `MockJutsuError` (subclass of `ValueError`).
+  Previously e.g. `network='mastercard'` produced Visa numbers, `currency='ltc'` Bitcoin
+  addresses, `locale='ZZ'` Turkish data, `words=13` a 12-word mnemonic, `format='xml'` JSON.
+- No more `"ERROR: ..."` strings as data. REST API returns `404`/`422` instead of HTTP 200.
+- CLI exits with code 1 on invalid input; `--merchant` and `--city` removed (never used).
+- `cardnetwork` returns `MASTERCARD` instead of `MC`; adds `DINERS` and `RUPAY`.
+
+### Fixed
+- `cardnum`: IIN ranges per ISO/IEC 7812 registry — JCB 3528–3589 (≈40% of JCB numbers
+  were outside it), Mastercard 2221–2720 added, Discover 644–649, Mir 2200–2204, full Maestro
+  list; Diners Club and RuPay added; aliases (`mastercard`, `american express`, `union pay`…).
+- `npi`: first digit 1 or 2 per CMS (≈80% were invalid).
+- `figi`: no `BM`/`BS` prefixes (OMG FIGI 1.0 forbids BS, BM, GG, GB, GH, KY, VG; ≈20% invalid).
+- `isbn13`: 979 prefix uses its own registration groups; never 979-0 (that is ISMN).
+- `tracking_number` (USPS): check digit per USPS Publication 199 §4.6 (was Luhn); `carrier=dhl` honoured.
+- `emv_qr_p2p/pos/atm`: merchant name/city transliterated to ASCII and length-capped (EMVCo "ans").
+- `profile` e-mail: dotless `ı` and Cyrillic transliterated (shared `to_ascii`, ICAO 9303).
+- `export(format='csv')`: RFC 4180 quoting; `format='sql'` validates table/column identifiers.
+- `age`: `min == max` returns exactly that value; `min > max` raises.
+- `forex_rate`: accepts `EURUSD`, derives inverse pairs; unsupported pairs raise (were random 0.5–150).
+
+### Known open item
+- `ykn`: check-digit algorithm (currently Luhn) could not be confirmed from an official source;
+  awaiting a real YKN test vector before changing it.
+
 ## [1.1.4] - 2026-07-20
 
 ### Fixed

@@ -283,6 +283,23 @@ $ mockjutsu template uuid fullname crypto_address --count 2 --locale US
 ]
 ```
 
+### Invalid input fails loudly
+
+Mock Jutsu never silently substitutes a default. An unknown type, an unsupported
+locale, a misspelled parameter or a value outside the allowed set raises an
+exception (`mockjutsu.errors.MockJutsuError`, a `ValueError`) whose message lists
+what *is* allowed:
+
+```python
+jutsu.generate('cardnum', network='mastercard')   # ✅ aliases: mc, MasterCard, ...
+jutsu.generate('cardnum', network='xyz')          # ❌ InvalidParameterError: Unknown card network 'xyz'. Allowed: ...
+jutsu.generate('tckn', locale='ZZ')               # ❌ InvalidParameterError: Unsupported locale 'ZZ'
+jutsu.generate('cardnum', netwrok='amex')         # ❌ InvalidParameterError: Parameter 'netwrok' is not supported for 'cardnum'
+```
+
+The CLI prints `Error: ...` and exits with code 1; the REST API answers
+`404` (unknown type) or `422` (invalid parameter) with `{"status": "error", "error": "..."}`.
+
 ---
 
 ## 🌍 6 Locales. 100% Real Algorithms.
