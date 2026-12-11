@@ -89,7 +89,7 @@ URL_PATHS = [
 COLOR_NAMES = [
     ("Crimson",      "#DC143C", (220,  20,  60)),
     ("Dodger Blue",  "#1E90FF", ( 30, 144, 255)),
-    ("Emerald",      "#50C878", ( 80, 200, 120)),
+    ("Medium Sea Green", "#3CB371", ( 60, 179, 113)),
     ("Goldenrod",    "#DAA520", (218, 165,  32)),
     ("Orchid",       "#DA70D6", (218, 112, 214)),
     ("Tomato",       "#FF6347", (255,  99,  71)),
@@ -199,23 +199,18 @@ class MetaGenerator:
 
     def generate_ua(self):
         """Builds a User Agent from separate building blocks."""
-        platforms = [
-            "Windows NT 10.0", "Windows NT 11.0",
-            "Macintosh; Intel Mac OS X 10_15_7",
-            "X11; Linux x86_64",
-            "iPhone; CPU iPhone OS 17_5 like Mac OS X",
-        ]
-        archs = ["Win64; x64", "WOW64", "ARM64", "x86_64"]
-        chrome_v = f"{random.randrange(7) + 120}.0.{random.randrange(9000) + 1000}.{random.randrange(90) + 10}"
-        safari_v = f"{random.randrange(71) + 530}.{random.randrange(40) + 1}"
-
-        plat = random.choice(platforms)
-        arch = random.choice(archs) if ("Windows" in plat or "Linux" in plat) else ""
-
-        ua  = f"Mozilla/5.0 ({plat}{'; ' + arch if arch else ''}) "
-        ua += f"AppleWebKit/{safari_v} (KHTML, like Gecko) "
-        ua += f"Chrome/{chrome_v} Safari/{safari_v}"
-        return ua
+        # Chromium UA reduction (2023+): AppleWebKit/537.36 and Safari/537.36 are frozen, the
+        # Chrome version is MAJOR.0.0.0, Windows 10 and 11 both report "Windows NT 10.0; Win64; x64",
+        # macOS is frozen at "Intel Mac OS X 10_15_7". iOS browsers must use WebKit (Safari UA).
+        major = random.randrange(120, 132)
+        plat = random.choice(["Windows NT 10.0; Win64; x64", "Macintosh; Intel Mac OS X 10_15_7",
+                              "X11; Linux x86_64", "iPhone"])
+        if plat == "iPhone":
+            ios = random.choice(["17_5", "17_6", "18_0", "18_1"])
+            return (f"Mozilla/5.0 (iPhone; CPU iPhone OS {ios} like Mac OS X) AppleWebKit/605.1.15 "
+                    f"(KHTML, like Gecko) Version/{ios.split('_')[0]}.{ios.split('_')[1]} Mobile/15E148 Safari/604.1")
+        return (f"Mozilla/5.0 ({plat}) AppleWebKit/537.36 (KHTML, like Gecko) "
+                f"Chrome/{major}.0.0.0 Safari/537.36")
 
     def generate_app_password(self):
         """6-digit PIN with no consecutive repeats and no sequential runs of 3+."""
@@ -285,7 +280,8 @@ class MetaGenerator:
 
         if dt == 'signature':
             key = str(kwargs.get('secret', 'ninja')).encode()
-            msg = str(kwargs.get('payload', 'mock')).encode()
+            # Deterministic when the caller passes secret+payload; otherwise a fresh payload per call.
+            msg = str(kwargs.get('payload') or secrets.token_hex(16)).encode()
             return hmac.new(key, msg, hashlib.sha256).hexdigest()
 
         if dt == 'deviceid':
@@ -301,7 +297,9 @@ class MetaGenerator:
             return _gen_private_ipv4()
 
         if dt == 'ipv6':
-            return ":".join(f"{random.randrange(65536):04x}" for _ in range(8))
+            # Global unicast 2000::/3 — the only IANA-allocated unicast block for public addresses.
+            first = random.randrange(0x2000, 0x4000)
+            return ":".join([f"{first:04x}"] + [f"{random.randrange(65536):04x}" for _ in range(7)])
 
         if dt == 'timestamp_iso':
             return datetime.now().isoformat()

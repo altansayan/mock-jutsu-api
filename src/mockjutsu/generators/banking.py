@@ -8,7 +8,7 @@ import random
 import string
 import secrets
 from datetime import datetime, timezone, timedelta
-from mockjutsu.algorithms import iban_check_digits, aba_routing_check_digit
+from mockjutsu.algorithms import aba_routing_check_digit, random_iban
 
 # Public BIC/SWIFT codes — published by SWIFT (swift.com) and individual banks
 BIC_CODES = {
@@ -81,6 +81,7 @@ IBAN_FORMATS = {
     "UK": {"prefix": "GB", "len": 22},
     "DE": {"prefix": "DE", "len": 22},
     "FR": {"prefix": "FR", "len": 27},
+    "RU": {"prefix": "RU", "len": 33},   # RU is in the SWIFT IBAN registry (9!n5!n15!c)
 }
 
 CURRENCIES = {
@@ -131,10 +132,7 @@ class BankingGenerator:
     @staticmethod
     def _generate_iban(locale):
         fmt = IBAN_FORMATS.get(locale, IBAN_FORMATS["TR"])
-        body_len = fmt["len"] - len(fmt["prefix"]) - 2
-        body = "".join(str(random.randrange(10)) for _ in range(body_len))
-        check = iban_check_digits(fmt["prefix"], body)
-        return f"{fmt['prefix']}{check}{body}"
+        return random_iban(fmt["prefix"])
 
     @staticmethod
     def generate_swift(locale="TR"):

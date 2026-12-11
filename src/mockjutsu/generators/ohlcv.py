@@ -46,8 +46,10 @@ _INTERVAL_SECS = {
     '1d':  86400,
 }
 
-# Per-interval GBM σ (daily vol ~25%, scaled by √(dt/86400))
-_BASE_DAILY_VOL = 0.25
+# Per-interval GBM σ. 25 % is a typical *annualised* equity volatility; the daily σ is
+# 0.25 / √252 ≈ 1.6 % (252 trading days). Using 0.25 as the daily σ produced 20–70 % daily
+# candles. Intraday intervals scale by √(dt/86400).
+_BASE_DAILY_VOL = 0.25 / math.sqrt(252)
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────

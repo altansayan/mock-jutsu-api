@@ -8,7 +8,7 @@ import secrets
 from datetime import datetime
 from mockjutsu.generators.name_data import NAME_POOLS
 from mockjutsu.generators.banking import BankingGenerator
-from mockjutsu.algorithms import iban_check_digits, luhn_check_digit, to_ascii
+from mockjutsu.algorithms import luhn_check_digit, random_iban, to_ascii
 from mockjutsu.errors import InvalidParameterError
 
 def _crc16_emvco(data: str) -> str:
@@ -109,23 +109,11 @@ class FinancialGenerator:
         prefix = [int(d) for d in str(random.randint(lo, hi)).zfill(width)]
         return self._luhn_complete(prefix, cfg["length"])
 
-    _IBAN_ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-
     def generate_bank_account(self, locale="TR"):
         l = locale.upper()
         fmt = BANK_FORMATS.get(l, BANK_FORMATS["TR"])
         if fmt["type"] == "IBAN":
-            body_parts = []
-            for kind, length in fmt.get("bban_fmt", [("digit", fmt["len"] - len(fmt["prefix"]) - 2)]):
-                if kind == "digit":
-                    body_parts.append("".join(str(random.randrange(10)) for _ in range(length)))
-                elif kind == "alpha":
-                    body_parts.append("".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(length)))
-                else:
-                    body_parts.append("".join(random.choice(self._IBAN_ALNUM) for _ in range(length)))
-            body  = "".join(body_parts)
-            check = iban_check_digits(fmt["prefix"], body)
-            return f"{fmt['prefix']}{check}{body}"
+            return random_iban(fmt["prefix"])
         if fmt["type"] == "ROUTING":
             r = BankingGenerator.generate_routing_number()
             a = "".join(str(random.randrange(10)) for _ in range(12))
@@ -173,8 +161,10 @@ class FinancialGenerator:
             return f"{random.randrange(6) + yy}"
 
         if dt == 'expiry':
-            yy = datetime.now().year % 100
-            return f"{random.randrange(12) + 1:02d}/{random.randrange(6) + yy}"
+            # A live card: expiry month is strictly after the current month, at most 5 years out.
+            now = datetime.now()
+            m = now.year * 12 + (now.month - 1) + random.randint(1, 60)
+            return f"{m % 12 + 1:02d}/{(m // 12) % 100:02d}"
 
         if dt == 'issuer':
             return random.choice(ISSUERS.get(l, ISSUERS['TR']))
@@ -326,6 +316,23 @@ class FinancialGenerator:
         country_code = self._EMV_COUNTRY_CODE.get(loc, loc)
         return loc, currency, country_code
 
+    # EMVCo MPM v1.1 — mandatory data objects: 00, 01 (if static/dynamic), at least one
+    # Merchant Account Information template (02–51; templates 26–51 MUST contain sub-ID 00
+    # "Globally Unique Identifier"), 52 MCC, 53 currency, 58 country, 59 name, 60 city, 63 CRC.
+    _EMV_CITY = {'TR': 'ISTANBUL', 'DE': 'BERLIN', 'FR': 'PARIS', 'US': 'NEW YORK', 'UK': 'LONDON', 'RU': 'MOSCOW'}
+    _EMV_GUI = "com.example.mockjutsu"   # reverse-domain GUI (example.com is reserved, RFC 2606)
+
+    @staticmethod
+    def _tlv(tag: str, value: str) -> str:
+        return f"{tag}{len(value):02d}{value}"
+
+    def _emv_mai(self, account: str) -> str:
+        """Merchant Account Information template 26: 00 = GUI (mandatory), 01 = account/merchant id."""
+        return self._tlv("26", self._tlv("00", self._EMV_GUI) + self._tlv("01", account))
+
+    def _emv_city(self, loc: str) -> str:
+        return self._tlv("60", self._EMV_CITY.get(loc, 'ISTANBUL')[:15])
+
     def _generate_sepa_qr(self, locale: str) -> str:
         # SEPA QR (EPC QR Code Guideline v2.1) only valid for SEPA-zone IBANs
         sepa_loc = self._SEPA_LOCALE_FALLBACK.get(locale, 'DE')
@@ -337,9 +344,15 @@ class FinancialGenerator:
         bic_cc = {'DE': 'DE', 'FR': 'FR', 'UK': 'GB'}.get(sepa_loc, 'DE')
         bic = f"{''.join(random.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(4))}{bic_cc}2X"
         amount = f"{random.randrange(10, 1000)}.{random.choice(['00', '50'])}"
-        reference = f"INV-{datetime.now().year}-{random.randrange(1000,9999)}"
 
-        return f"BCD\n002\n1\nSCT\n{bic}\n{name}\n{iban}\nEUR{amount}\n\n{reference}\n\n"
+        # EPC069-12 §3.2: line 10 = structured creditor reference (ISO 11649 'RF…' only),
+        # line 11 = unstructured remittance text. Exactly one of the two may be filled.
+        if random.random() < 0.5:
+            structured, text = BankingGenerator.generate_creditor_ref(), ""
+        else:
+            structured, text = "", f"INV-{datetime.now().year}-{random.randrange(1000, 9999)}"
+
+        return f"BCD\n002\n1\nSCT\n{bic}\n{name}\n{iban}\nEUR{amount}\n\n{structured}\n{text}\n"
 
     def _generate_emv_qr_p2p(self, locale: str) -> str:
         loc, currency, country_code = self._get_emv_locale_data(locale)
@@ -357,10 +370,9 @@ class FinancialGenerator:
         p58 = f"5802{country_code}"
         p59 = f"59{len(name):02d}{name}"
         
-        merch_info = f"01{len(iban):02d}{iban}"
-        p26 = f"26{len(merch_info):02d}{merch_info}"
-        
-        payload = f"{p00}{p01}{p26}{p53}{p54}{p58}{p59}6304"
+        p26 = self._emv_mai(iban)
+        p52 = "52044829"   # MCC 4829 — money transfer
+        payload = f"{p00}{p01}{p26}{p52}{p53}{p54}{p58}{p59}{self._emv_city(loc)}6304"
         crc = _crc16_emvco(payload)
         
         return payload + crc
@@ -385,7 +397,9 @@ class FinancialGenerator:
         tag62_val = f"{tag62_07}{tag62_08}"
         p62 = f"62{len(tag62_val):02d}{tag62_val}"
         
-        payload = f"{p00}{p01}{p53}{p58}{p59}{p62}6304"
+        p26 = self._emv_mai(tid)
+        p52 = "52046011"   # MCC 6011 — automated cash disbursement
+        payload = f"{p00}{p01}{p26}{p52}{p53}{p58}{p59}{self._emv_city(loc)}{p62}6304"
         crc = _crc16_emvco(payload)
         
         return payload + crc
@@ -417,8 +431,7 @@ class FinancialGenerator:
         
         # tag 26 merchant identifier
         merch_id = f"{random.randrange(1000000000, 9999999999)}"
-        tag26_01 = f"01{len(merch_id):02d}{merch_id}"
-        p26 = f"26{len(tag26_01):02d}{tag26_01}"
+        p26 = self._emv_mai(merch_id)
         
         payload = f"{p00}{p01}{p26}{p52}{p53}{p54}{p58}{p59}{p60}6304"
         crc = _crc16_emvco(payload)

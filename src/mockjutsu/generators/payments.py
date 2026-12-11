@@ -9,7 +9,7 @@ import random
 import secrets
 from datetime import datetime, timezone, timedelta
 
-from mockjutsu.algorithms import iban_check_digits
+from mockjutsu.algorithms import iban_check_digits, random_iban
 
 # ─── Shared: MOCKJ fictional BIC codes ──────────────────────────────────────
 # "MOCK" institution prefix — any real bank firewall/log can filter on this
@@ -102,10 +102,8 @@ _PAIN001_COUNTRIES = list(_IBAN_BBAN_LEN)
 
 
 def _random_iban(country="DE"):
-    """Structurally valid IBAN with correct MOD-97 check digits (all-digit BBAN)."""
-    bban_len = _IBAN_BBAN_LEN.get(country, 18)
-    bban = "".join(str(random.randint(0, 9)) for _ in range(bban_len))
-    return f"{country}{iban_check_digits(country, bban)}{bban}"
+    """IBAN from the canonical generator (registry BBAN structure + national check digits)."""
+    return random_iban(country)
 
 
 def _pain001(strict=False):
@@ -254,16 +252,18 @@ def _nacha_ach():
     )
 
     # ── Batch Control (type 8), 94 chars ─────────────────────────────────────
+    # Nacha Appendix One: field 5 = total DEBIT entry dollar amount, field 6 = total CREDIT.
+    # The only entry is a credit (transaction code 22), so the debit total is zero.
     batch_control = (
         "8" + "200" + "000002"
-        + hash_total + str(amount_cents).zfill(12) + str(amount_cents).zfill(12)
+        + hash_total + "0" * 12 + str(amount_cents).zfill(12)
         + company_id[:10].ljust(10) + " " * 19 + " " * 6 + odfi_routing[:8] + batch_num
     )
 
     # ── File Control (type 9), 94 chars ─────────────────────────────────────
     file_control = (
         "9" + "000001" + "000001" + "00000002" + hash_total
-        + str(amount_cents).zfill(12) + str(amount_cents).zfill(12) + " " * 39
+        + "0" * 12 + str(amount_cents).zfill(12) + " " * 39
     )
 
     records = [file_header, batch_header, entry, addenda, batch_control, file_control]
@@ -280,11 +280,15 @@ _SEPA_SEQUENCES = ("FRST", "RCUR", "FNAL", "OOFF")
 
 
 def _sepa_creditor_id(country="DE"):
-    """SEPA Creditor ID with MOD-97 check digits (same algorithm as IBAN)."""
-    biz_code = "".join(random.choices("ABCDEFGHIJKLMNOPQRSTUVWXYZ", k=3))
-    nat_id = "".join(random.choices("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ", k=random.randint(6, 11)))
-    body = biz_code + nat_id
-    return f"{country}{iban_check_digits(country, body)}{body}"
+    """SEPA Creditor Identifier (EPC262-08 §1.1).
+
+    Layout: country (2) + check digits (2) + Creditor Business Code (3, default 'ZZZ') + national id.
+    The check digits are ISO 7064 MOD 97-10 over the national id + country + '00' — the business
+    code is NOT part of the calculation (unlike an IBAN, where everything after the check is).
+    """
+    biz_code = "ZZZ"
+    nat_id = "".join(random.choices("0123456789", k=random.randint(8, 11)))
+    return f"{country}{iban_check_digits(country, nat_id)}{biz_code}{nat_id}"
 
 
 def _sepa_mandate(strict=False):
@@ -392,16 +396,25 @@ def _fedwire():
     sender_routing = _fedwire_routing()
     receiver_routing = _fedwire_routing()
     type_code = random.choice(_FEDWIRE_TYPE_CODES)
-    return "\n".join([
+    bfc = random.choice(_FEDWIRE_BFC)
+    tags = [
         f"{{1500}}{sender_ref}",
         f"{{1510}}{type_code}00",
         f"{{1520}}{imad}",
         f"{{2000}}{amount_str}",
-        f"{{3100}}{sender_routing}MOCKJSNDR",
-        f"{{3400}}{receiver_routing}MOCKJRCVR",
-        f"{{3600}}{random.choice(_FEDWIRE_BFC)}",
-        f"{{4200}}MOCKJ BENE {random.randint(100, 999)}",
-    ])
+        f"{{3100}}{sender_routing}MOCKJSNDR*",
+        f"{{3400}}{receiver_routing}MOCKJRCVR*",
+        f"{{3600}}{bfc}",
+    ]
+    # Party tags follow the FAIM layout in the Federal Reserve examples:
+    # ID code ('D' = DDA account) + '*'-delimited identifier and name.
+    # A customer transfer (CTR) identifies both beneficiary {4200} and originator {5000}.
+    # Note: Fedwire Funds moved to ISO 20022 (pacs.008/pacs.009) on 2025-07-14; this tag
+    # format is the legacy FAIM format, kept for systems that still parse it.
+    tags.append(f"{{4200}}D{random.randint(10**9, 10**12 - 1)}*MOCKJ BENE {random.randint(100, 999)}*")
+    if bfc == "CTR":
+        tags.append(f"{{5000}}D{random.randint(10**9, 10**12 - 1)}*MOCKJ ORIG {random.randint(100, 999)}*")
+    return "\n".join(tags)
 
 
 # ─── Generator class ─────────────────────────────────────────────────────────

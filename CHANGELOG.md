@@ -32,9 +32,52 @@ values come from the standard, not from Mock Jutsu's own tables.
 - `age`: `min == max` returns exactly that value; `min > max` raises.
 - `forex_rate`: accepts `EURUSD`, derives inverse pairs; unsupported pairs raise (were random 0.5–150).
 
-### Known open item
+### Fixed — second audit (2026-12-11, rule-by-rule against each standard)
+Payments / banking:
+- `sepa_qr`: free-text reference moved out of the structured (ISO 11649 RF) line; RF references generated (EPC069-12).
+- `nacha_ach`: batch/file control debit total was set equal to the credit total although the file has no debits.
+- `pain001`, `sepa_mandate`, `transaction`, `camt053`, `mt940`, `iban`: one canonical IBAN generator — SWIFT
+  registry BBAN structure plus national check digits (FR clé RIB, BE, ES, IT CIN). GB/NL/IT BBANs had the wrong
+  layout; FR RIB keys were ~99 % wrong; `transaction[RU]` used Turkish IBANs.
+- `camt053`: valid against the **official** ISO 20022 XSD — `<Sts>BOOK</Sts>`, balances before entries,
+  US accounts in `<Othr><Id>` instead of `<IBAN>`.
+- `sepa_mandate`: creditor identifier check digits exclude the business code (EPC262-08; vector DE98ZZZ09999999999).
+- `fedwire`: party tags in FAIM `ID code + *` layout; CTR adds `{5000}` originator.
+- `iso8583_reversal`: original data in DE90 (n42, ISO 8583:1987) with secondary bitmap — DE56 is 1993-only.
+- `emv_qr_p2p/atm/pos`: mandatory MCC (52), city (60) and template 26 GUI (sub-ID 00) added.
+- `isin` / `nsin`: NSIN follows the national scheme (US CUSIP, GB 00+SEDOL, DE 000+WKN, FR 000+SICOVAM).
+- `expiry`: never in the past. `settlement_date`: US T+1, others T+2. `option_contract`: expiry on a Friday.
+- `mic` / `ric`: only codes that exist (XETK, .ISTE, .LN, .XETR removed).
+Cards / identity:
+- `pin_block_fmt3`: fill nibbles random A–F (ISO 9564-1); were 0–9.
+- `rvn`, `insurance_id[DE]`: 12 characters with weights 2,1,2,5,7,1,2,1,2,1,2,1 (was 13 chars, wrong weights).
+- `cardowner`: embossable charset only (A–Z, space . - / '), transliterated, ≤ 26 chars.
+- `license[UK]`: DVLA 16-char layout. `passport[DE]`: PassV charset. `postalcode[UK/RU/FR]`: existing districts/ranges.
+- `phone`: allocated mobile ranges and correct subscriber length (no NPA 555, DE 0151 has 8 digits, FR 070–072 removed).
+- `mx_curp`, `ee_ik`, `lt_asmens`, `ro_cnp`, `no_fodselsnummer`, `bg_egn`, `dk_cpr`: century encoded correctly (no 1800s / future birth dates).
+- `nationalid[RU]`: passport series = OKATO region + form year. `plate[TR/FR/UK]`: national letter/digit rules.
+Other:
+- `isbn13`, `isbn10`: registrant from ranges ISBN International actually assigned.
+- `imei`: only real GSMA reporting-body identifiers. `ean8[US]`: no RCN-8 prefixes.
+- `edifact_orders`: UNB date YYMMDD for syntax version 3. `vehicle`: VIN WMI matches the make, year code matches the year.
+- `mqtt_payload`: °F derived from °C. `ohlcv_candles`: 25 % was used as *daily* volatility (now annual/√252).
+- `password_hash`: bcrypt salt/hash padding bits valid. `x509_cert`: CA/B Forum validity limits (SC-081).
+- `useragent`, `ipv6`, `block_hash`, `nfc_tag`, `rfid_uid`, `pcap_hex` (IP/TCP checksums), `signature`, `color`.
+
+### Tests that could not fail — fixed
+- New `tests/test_spec_rules.py` + `tests/spec/`: 330+ rules written from the standards (source on every rule)
+  run against all 390 types × 6 locales; a new type without rules fails CI.
+- `scripts/mutation_check.py`: re-introduces each audited bug; CI fails if a rule does not catch it.
+- NINO, SNILS, KPP external tests were **skipped on every run** (python-stdnum has no such modules) while
+  counted as validated; replaced with independent checks. Any skip in the validation suites now fails CI.
+- Known vectors for `pin_block_fmt3` and `rvn` had been derived from the wrong code; replaced with published ones.
+- ISO 20022 XSDs in `compliance/xsd/` were hand-written "simplified" copies; replaced with the official schemas.
+
+### Known open items
 - `ykn`: check-digit algorithm (currently Luhn) could not be confirmed from an official source;
   awaiting a real YKN test vector before changing it.
+- `mersis`, `sgk`: official internal structure not published — unchanged until a source is found.
+- `vat_number[US]`: the US has no VAT; whether to raise or drop the locale is a product decision.
 
 ## [1.1.4] - 2026-07-20
 

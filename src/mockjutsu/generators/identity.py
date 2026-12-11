@@ -7,8 +7,8 @@ import random
 from mockjutsu.errors import InvalidParameterError
 from collections import Counter
 import secrets
-from datetime import date
-from mockjutsu.algorithms import luhn_check_digit
+from datetime import date, datetime
+from mockjutsu.algorithms import luhn_check_digit, rvnr_check_digit
 
 from mockjutsu.generators.name_data import NAME_POOLS
 
@@ -34,6 +34,13 @@ def _wc(seq, weights):
         if r < cumulative:
             return choice
     return seq[-1]
+
+
+# OKATO top-level region codes (ОК 019-95) used as the first two digits of an internal passport series.
+_RU_OKATO_REGIONS = [1, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 17, 18, 19, 20, 22, 24, 25, 26, 27, 28, 29, 32, 33,
+                     34, 36, 37, 38, 40, 41, 42, 44, 45, 46, 47, 49, 50, 52, 53, 54, 56, 57, 58, 60, 61, 63, 64,
+                     65, 66, 67, 68, 69, 70, 71, 73, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89,
+                     90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
 
 
 class IdentityGenerator:
@@ -330,7 +337,15 @@ class IdentityGenerator:
 
     @staticmethod
     def generate_de_rvn():
-        """German Rentenversicherungsnummer — BB TTMMJJ A SSSC, official check digit."""
+        """German Rentenversicherungsnummer (Versicherungsnummer) — 12 characters.
+
+        Layout (de.wikipedia "Versicherungsnummer", § Aufbau):
+          BB  area number · TTMMJJ birth date · A initial of birth surname ·
+          SS  2-digit serial (00–49 male, 50–99 female/diverse) · P check digit.
+        Check digit: replace the letter by its alphabet position (A=01 … Z=26), multiply the
+        12 digits by 2,1,2,5,7,1,2,1,2,1,2,1, add the digit sums of the products, mod 10.
+        Known vector from the same source: 15 070649 C 103.
+        """
         AREA_CODES = [
             10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
             20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
@@ -343,21 +358,10 @@ class IdentityGenerator:
         month  = random.randrange(12) + 1
         year   = random.randrange(60) + 40
         letter = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-        serial = random.randrange(999) + 1
-
-        base = f"{area:02d}{day:02d}{month:02d}{year:02d}{letter}{serial:03d}"
-
-        expanded = ""
-        for c in base:
-            expanded += c if c.isdigit() else f"{ord(c) - ord('A') + 1:02d}"
-
-        total = 0
-        for i, ch in enumerate(expanded):
-            n = int(ch) * (2 if i % 2 == 0 else 1)
-            total += n // 10 + n % 10
-
-        check = total % 10
-        return f"{area:02d} {day:02d}{month:02d}{year:02d} {letter} {serial:03d}{check}"
+        serial = random.randrange(100)
+        head = f"{area:02d}{day:02d}{month:02d}{year:02d}{letter}{serial:02d}"
+        check = rvnr_check_digit(head)
+        return f"{area:02d} {day:02d}{month:02d}{year:02d} {letter} {serial:02d}{check}"
 
     # ── FR ──────────────────────────────────────────────────────────────────────
 
@@ -459,9 +463,11 @@ class IdentityGenerator:
         if l == 'UK':
             return "".join(str(random.randrange(10)) for _ in range(9))
         if l == 'DE':
-            letter = random.choice(IdentityGenerator._DE_PASSPORT_LETTERS)
-            alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-            return letter + "".join(random.choice(alnum) for _ in range(8))
+            # PassV Anlage 11: passports start with C, F, G, H, J or K; the serial uses only
+            # C F G H J K L M N P R T V W X Y Z and the digits 1–9 (A B D E I O Q S U and 0 never).
+            letter = random.choice("CFGHJK")
+            rest = IdentityGenerator._DE_PASSPORT_LETTERS + "123456789"
+            return letter + "".join(random.choice(rest) for _ in range(8))
         if l == 'FR':
             d1 = f"{random.randrange(99) + 1:02d}"
             letters = "".join(random.choice(IdentityGenerator._FR_PASSPORT_ALPHA) for _ in range(2))
@@ -500,18 +506,19 @@ class IdentityGenerator:
             digits = "".join(str(random.randrange(10)) for _ in range(7))
             return f"{letter}{digits}"
         if l == 'UK':
-            # DVLA: SSSSS = 5-char block (first 5 of surname padded with 9)
-            # DDMMYY: DoB | G: gender digit | I: initial | NNN: serial | C: check
-            surname_chars = "".join(random.choice(IdentityGenerator._UK_LICENSE_SURNAME) for _ in range(5))
-            day   = random.randrange(28) + 1
-            month = random.randrange(12) + 1
-            year  = random.randrange(60) + 40
-            gender_d = random.choice(["0", "5"])   # 0=male, 5=female (adds 50 to month)
-            m_enc = month if gender_d == "0" else month + 50
-            initial = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-            serial  = random.randrange(999) + 1
-            check   = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
-            return f"{surname_chars}{day:02d}{m_enc:02d}{year:02d}{gender_d}{initial}{serial:03d}{check}"
+            # DVLA driver number, 16 characters:
+            #   1–5  first five letters of the surname (padded with 9)
+            #   6    decade digit of birth year · 7–8 birth month (+50 for women) · 9–10 day
+            #   11   last digit of birth year · 12–13 first two initials (padded with 9)
+            #   14   arbitrary digit (usually 9) · 15–16 two computer check letters
+            surname_len = random.randint(2, 5)
+            surname = "".join(random.choice(IdentityGenerator._UK_LICENSE_SURNAME) for _ in range(surname_len)).ljust(5, "9")
+            year  = random.randint(1940, 2006)
+            month = random.randint(1, 12) + random.choice([0, 50])
+            day   = random.randint(1, 28)
+            initials = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") + random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ9")
+            check = "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(2))
+            return f"{surname}{(year // 10) % 10}{month:02d}{day:02d}{year % 10}{initials}9{check}"
         if l == 'DE':
             state = random.choice(IdentityGenerator._DE_LICENSE_STATES)
             letter = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
@@ -544,7 +551,10 @@ class IdentityGenerator:
 
         if dt == 'nationalid':
             if l == 'RU':
-                return f"{random.randrange(9000) + 1000} {random.randrange(900000) + 100000}"
+                # Internal passport: series = OKATO region (2) + form print year (2, forms since 1997)
+                region = random.choice(_RU_OKATO_REGIONS)
+                yy = random.choice([97, 98, 99] + list(range(0, datetime.now().year % 100 + 1)))
+                return f"{region:02d}{yy:02d} {random.randrange(900000) + 100000}"
             if l == 'US':
                 return self.generate_us_ssn()
             if l == 'UK':

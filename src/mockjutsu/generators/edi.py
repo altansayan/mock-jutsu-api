@@ -148,7 +148,8 @@ def generate_edifact_orders() -> str:
     inner.append(f"UNT+{seg_count}+{msg_ref}")
 
     segments = [
-        f"UNB+UNOC:3+{sender_id}:ZZZ+{receiver_id}:ZZZ+{date_8}:{time_4}+{ctrl_ref}",
+        # ISO 9735 syntax version 3: UNB S004 date is YYMMDD (n6); CCYYMMDD belongs to version 4.
+        f"UNB+UNOC:3+{sender_id}:ZZZ+{receiver_id}:ZZZ+{today.strftime('%y%m%d')}:{time_4}+{ctrl_ref}",
     ] + inner + [
         f"UNZ+1+{ctrl_ref}",
     ]

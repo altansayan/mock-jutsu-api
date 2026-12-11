@@ -11,7 +11,7 @@ import json
 import random
 import secrets
 import string
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 
 _PWD_SPECIAL = '!@#$%^&*()-_=+[]{}|;:,.<>?'
 _BCRYPT_ALPHABET = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -104,8 +104,13 @@ def generate_x509_cert():
     serial  = secrets.token_hex(16)
 
     now        = datetime.now(timezone.utc)
-    not_before = now - timedelta(days=random.randint(30, 365))
-    not_after  = not_before + timedelta(days=random.choice([365, 397, 730]))
+    not_before = now - timedelta(days=random.randint(1, 60))
+    # CA/B Forum Baseline Requirements §6.3.2 (Ballot SC-081): maximum TLS leaf validity is
+    # 398 days, 200 days for certificates issued from 2026-03-15, 100 days from 2027-03-15,
+    # 47 days from 2029-03-15.
+    limit = 47 if not_before.date() >= date(2029, 3, 15) else 100 if not_before.date() >= date(2027, 3, 15) \
+        else 200 if not_before.date() >= date(2026, 3, 15) else 398
+    not_after  = not_before + timedelta(days=random.choice([limit, limit - 10, max(limit // 2, 30)]))
 
     fp_bytes    = secrets.token_bytes(32)
     fingerprint = ':'.join(f'{b:02X}' for b in fp_bytes)
@@ -168,9 +173,15 @@ def generate_pcap_hex():
         total_len.to_bytes(2, 'big') +
         secrets.randbits(16).to_bytes(2, 'big') +   # ID
         b'\x40\x00' +                                # Don't Fragment
-        b'\x40\x06\x00\x00' +                       # TTL=64, proto=TCP, chksum=0
+        b'\x40\x06\x00\x00' +                       # TTL=64, proto=TCP, checksum filled below
         src_ip + dst_ip
     )
+    # RFC 791 §3.1 header checksum and RFC 793 §3.1 TCP checksum (with pseudo-header), so that
+    # Wireshark / tcpdump do not flag every packet as corrupt.
+    ip_header = ip_header[:10] + _inet_checksum(ip_header).to_bytes(2, 'big') + ip_header[12:]
+    pseudo = src_ip + dst_ip + b'\x00\x06' + (len(tcp_header) + len(payload)).to_bytes(2, 'big')
+    tcp_csum = _inet_checksum(pseudo + tcp_header + payload)
+    tcp_header = tcp_header[:16] + tcp_csum.to_bytes(2, 'big') + tcp_header[18:]
 
     frame = dst_mac + src_mac + ethertype + ip_header + tcp_header + payload
     frame_len = len(frame)
@@ -208,10 +219,26 @@ def generate_password() -> str:
     return ''.join(chars)
 
 
+def _inet_checksum(data: bytes) -> int:
+    """Internet checksum (RFC 1071): one's-complement of the one's-complement sum of 16-bit words."""
+    if len(data) % 2:
+        data += b'\x00'
+    total = sum(int.from_bytes(data[i:i + 2], 'big') for i in range(0, len(data), 2))
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+    return ~total & 0xFFFF
+
+
 def generate_password_hash() -> str:
     """bcrypt-format password hash: $2b$<cost>$<22-char salt><31-char hash>."""
     cost = random.randint(10, 14)
-    body = ''.join(secrets.choice(_BCRYPT_ALPHABET) for _ in range(53))
+    # bcrypt base64 packs bytes into 6-bit characters, so trailing characters carry padding bits:
+    #   salt  = 16 bytes in 22 chars → last char holds 2 data bits → only '.', 'O', 'e', 'u'
+    #   hash  = 23 bytes in 31 chars → last char holds 4 data bits → every 4th alphabet character
+    # Strict implementations reject other values (e.g. passlib warns, OpenBSD normalises).
+    salt = ''.join(secrets.choice(_BCRYPT_ALPHABET) for _ in range(21)) + secrets.choice('.Oeu')
+    digest = ''.join(secrets.choice(_BCRYPT_ALPHABET) for _ in range(30)) + secrets.choice(_BCRYPT_ALPHABET[::4])
+    body = salt + digest
     return f"$2b${cost:02d}${body}"
 
 

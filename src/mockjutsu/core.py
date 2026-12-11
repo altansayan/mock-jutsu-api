@@ -12,6 +12,20 @@ from .errors import InvalidParameterError, UnknownDataTypeError, check_choice
 from .params import normalise_locale, validate_params
 import re as _re
 
+
+def _embossed_name(fullname) -> str:
+    """Cardholder name as embossed / encoded on a card.
+
+    ISO/IEC 7813 Track 1 name field and EMV tag 5F20 allow 2–26 characters from a
+    restricted set: upper-case A–Z, space and . - / '. National letters (Ç Ğ İ Ö Ş Ü, Cyrillic)
+    are transliterated (ICAO 9303 table via to_ascii); anything else is dropped.
+    """
+    name = _re.sub(r"[^A-Z .\-/']", "", to_ascii(str(fullname)).upper())
+    name = _re.sub(r" +", " ", name).strip()
+    while len(name) > 26 and " " in name:
+        name = name.rsplit(" ", 1)[0]
+    return name[:26]
+
 _EXPORT_FORMATS = {"json", "csv", "sql"}
 _SQL_IDENTIFIER = _re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}")
 from .generators.identity      import IdentityGenerator
@@ -434,7 +448,7 @@ class MockJutsuCore:
         if dt == 'apppassword':
             result = self.meta.generate(dt, **kwargs)
         elif dt == 'cardowner':
-            result = str(self.identity.generate('fullname', locale=locale, **kwargs)).upper()
+            result = _embossed_name(self.identity.generate('fullname', locale=locale, **kwargs))
         elif dt in _IDENTITY_TYPES:
             result = self.identity.generate(dt, locale=locale, **kwargs)
         elif dt in _FINANCIAL_TYPES:

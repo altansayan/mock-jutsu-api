@@ -18,7 +18,7 @@ import datetime
 import random
 import uuid
 
-from mockjutsu.algorithms import iban_check_digits
+from mockjutsu.algorithms import random_iban
 
 
 # ── Locale data ───────────────────────────────────────────────────────────────
@@ -41,19 +41,22 @@ _MT940_TX_CODES = ['NTRN', 'NTRF', 'NCHK', 'NDDP', 'NFEX']
 # ── IBAN helpers ──────────────────────────────────────────────────────────────
 
 def _mock_iban(locale: str) -> str:
-    """Locale-specific mock IBAN with real ISO 13616 MOD-97 check digits."""
-    d = lambda n: ''.join(str(random.randint(0, 9)) for _ in range(n))
-    a = lambda n: ''.join(random.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(n))
+    """Statement account: canonical IBAN for IBAN countries, plain account number for the US.
+
+    The US has no IBAN, so camt.053 carries it in <Othr><Id> (see _acct_xml) and MT940 :25:
+    carries the bare account number.
+    """
     loc = locale.upper()
     if loc == 'US':
-        return d(12)  # US uses routing+account, not IBAN
-    country, bban = {
-        'TR': ('TR', f"{d(5)}{d(1)}{d(16)}"),
-        'DE': ('DE', f"{d(8)}{d(10)}"),
-        'FR': ('FR', f"{d(5)}{d(5)}{d(11)}{d(2)}"),
-        'UK': ('GB', f"{a(4)}{d(6)}{d(8)}"),
-    }.get(loc, ('RU', f"{d(3)}{d(15)}"))
-    return f"{country}{iban_check_digits(country, bban)}{bban}"
+        return ''.join(str(random.randint(0, 9)) for _ in range(12))
+    return random_iban({'UK': 'GB'}.get(loc, loc))
+
+
+def _acct_xml(account: str) -> str:
+    """ISO 20022 AccountIdentification4Choice: <IBAN> only for an IBAN, otherwise <Othr><Id>."""
+    if account[:2].isalpha():
+        return f'<IBAN>{account}</IBAN>'
+    return f'<Othr><Id>{account}</Id></Othr>'
 
 
 def _rand_ref(n: int = 8) -> str:
@@ -157,7 +160,7 @@ def generate_camt053(locale: str = 'TR') -> str:
             f"      <Ntry>\n"
             f"        <Amt Ccy=\"{currency}\">{t['amount']:.2f}</Amt>\n"
             f"        <CdtDbtInd>{cdt_dbt}</CdtDbtInd>\n"
-            f"        <Sts><Cd>BOOK</Cd></Sts>\n"
+            f"        <Sts>BOOK</Sts>\n"
             f"        <BookgDt><Dt>{t['date'].strftime('%Y-%m-%d')}</Dt></BookgDt>\n"
             f"        <ValDt><Dt>{t['date'].strftime('%Y-%m-%d')}</Dt></ValDt>\n"
             f"        <BkTxCd><Domn><Cd>PMNT</Cd><Fmly><Cd>ICDT</Cd>"
@@ -185,7 +188,7 @@ def generate_camt053(locale: str = 'TR') -> str:
         f'        <ToDtTm>{end_date.strftime("%Y-%m-%d")}T23:59:59</ToDtTm>\n'
         f'      </FrToDt>\n'
         f'      <Acct>\n'
-        f'        <Id><IBAN>{iban}</IBAN></Id>\n'
+        f'        <Id>{_acct_xml(iban)}</Id>\n'
         f'        <Ccy>{currency}</Ccy>\n'
         f'      </Acct>\n'
         f'      <Bal>\n'
@@ -194,13 +197,13 @@ def generate_camt053(locale: str = 'TR') -> str:
         f'        <CdtDbtInd>CRDT</CdtDbtInd>\n'
         f'        <Dt><Dt>{start_date.strftime("%Y-%m-%d")}</Dt></Dt>\n'
         f'      </Bal>\n'
-        f'{entries_xml}'
         f'      <Bal>\n'
         f'        <Tp><CdOrPrtry><Cd>CLBD</Cd></CdOrPrtry></Tp>\n'
         f'        <Amt Ccy="{currency}">{closing:.2f}</Amt>\n'
         f'        <CdtDbtInd>CRDT</CdtDbtInd>\n'
         f'        <Dt><Dt>{end_date.strftime("%Y-%m-%d")}</Dt></Dt>\n'
         f'      </Bal>\n'
+        f'{entries_xml}'
         f'    </Stmt>\n'
         f'  </BkToCstmrStmt>\n'
         f'</Document>'

@@ -57,7 +57,24 @@ WMI_CODES = {
     "RU": ["XTA", "XUF", "X9F", "XWB"],
 }
 
-MODEL_YEAR_CHARS = "ABCDEFGHJKLMNPRSTVWXY123456789"
+MODEL_YEAR_CHARS = "ABCDEFGHJKLMNPRSTVWXY123456789"   # 30-year cycle: A=1980/2010 ... 9=2009/2039
+
+
+def _model_year_char(year: int) -> str:
+    """VIN position 10 model-year code (ISO 3779 / 49 CFR 565.15): A=1980 ... Y=2000, 1=2001 ... 9=2009, A=2010 ..."""
+    return MODEL_YEAR_CHARS[(year - 1980) % 30]
+
+
+# Manufacturer -> WMI codes assigned to that manufacturer (SAE J272 / NHTSA WMI registry).
+MAKE_WMI = {
+    "Audi": ["WAU", "WA1"], "BMW": ["WBA", "WBS"], "Chevrolet": ["1G1", "1GC"], "Citroën": ["VF7"],
+    "Dacia": ["UU1"], "Dodge": ["2C3", "1B3"], "Fiat": ["ZFA", "NM4"], "Ford": ["WF0", "1FA", "NM0"],
+    "GAZ": ["X96"], "GMC": ["1GT"], "Honda": ["JHM", "1HG"], "Hyundai": ["KMH", "NLH"],
+    "Jaguar": ["SAJ"], "Kia": ["KNA"], "Land Rover": ["SAL"], "Mercedes-Benz": ["WDD", "W1K"],
+    "Mini": ["WMW"], "Opel": ["W0L"], "Peugeot": ["VF3"], "Porsche": ["WP0"], "Ram": ["3C6"],
+    "Renault": ["VF1"], "Skoda": ["TMB"], "Tesla": ["5YJ"], "Toyota": ["JTD", "4T1", "NMT"],
+    "Vauxhall": ["W0V", "SED"], "Volkswagen": ["WVW", "WVG"], "АвтоВАЗ": ["XTA"], "УАЗ": ["XTT"],
+}
 
 VEHICLES = {
     "TR": {
@@ -187,12 +204,16 @@ class CommerceGenerator:
         return fmt.format(p=prefix, y=today.year, m=today.month, d=today.day, n=n)
 
     @staticmethod
-    def generate_vin(locale="TR"):
-        """ISO 3779 VIN — 17 chars with check digit at position 9."""
+    def generate_vin(locale="TR", wmi=None, year=None):
+        """ISO 3779 VIN — 17 chars with check digit at position 9.
+
+        ``wmi`` pins the World Manufacturer Identifier (so a vehicle's make and VIN agree);
+        ``year`` sets position 10 to that model year's code (ISO 3779 / 49 CFR 565.15 table).
+        """
         l = locale.upper()
-        wmi = random.choice(WMI_CODES.get(l, WMI_CODES["TR"]))
+        wmi = wmi or random.choice(WMI_CODES.get(l, WMI_CODES["TR"]))
         vds_4_8 = "".join(random.choice(VIN_CHARS) for _ in range(5))
-        model_year = random.choice(MODEL_YEAR_CHARS)
+        model_year = _model_year_char(year) if year else random.choice(MODEL_YEAR_CHARS)
         plant = random.choice(VIN_CHARS)
         seq = f"{random.randrange(900000) + 100000}"
 
@@ -219,7 +240,7 @@ class CommerceGenerator:
             "make":  make,
             "model": model,
             "year":  year,
-            "vin":   CommerceGenerator.generate_vin(l),
+            "vin":   CommerceGenerator.generate_vin(l, wmi=random.choice(MAKE_WMI[make]), year=year),
             "color": random.choice(data["colors"]),
             "fuel":  random.choice(data["fuel"]),
         }

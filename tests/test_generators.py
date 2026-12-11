@@ -665,10 +665,10 @@ def test_de_hrb_format():
 
 
 def test_de_rvn_format():
-    """DE RVN must match BB TTMMJJ A SSSC format."""
+    """DE RVN: 12 chars BB TTMMJJ A SS P (de.wikipedia Versicherungsnummer)."""
     for _ in range(50):
         val = str(jutsu.generate('rvn'))
-        assert re.match(r'^\d{2} \d{6} [A-Z] \d{4}$', val), f"DE RVN format wrong: {val}"
+        assert re.match(r'^\d{2} \d{6} [A-Z] \d{3}$', val), f"DE RVN format wrong: {val}"
 
 
 def test_fr_siren_luhn():
@@ -728,7 +728,7 @@ def test_insurance_id_locale_aware():
     assert re.match(r'^\d{3}-\d{2}-\d{4}$',            str(jutsu.generate('insurance_id', locale='US')))
     # UK: NHS Number (xxx xxx xxxx with spaces)
     assert re.match(r'^\d{3} \d{3} \d{4}$',            str(jutsu.generate('insurance_id', locale='UK')))
-    assert re.match(r'^\d{2} \d{6} [A-Z] \d{4}$',      str(jutsu.generate('insurance_id', locale='DE')))
+    assert re.match(r'^\d{2} \d{6} [A-Z] \d{3}$',      str(jutsu.generate('insurance_id', locale='DE')))
     assert re.match(r'^\d{3}-\d{3}-\d{3} \d{2}$',      str(jutsu.generate('insurance_id', locale='RU')))
 
 
@@ -2688,7 +2688,7 @@ def test_lastname_is_string():
 @pytest.mark.parametrize("locale,pattern", [
     ("TR", r'^[A-Z]{2}\d{6}$'),
     ("US", r'^[A-Z]\d{7}$'),
-    ("UK", r'^[A-Z]{5}\d{6}[05][A-Z]\d{3}[A-Z0-9]$'),
+    ("UK", r'^[A-Z9]{5}\d{6}[A-Z9]{2}\d[A-Z]{2}$'),
     ("DE", r'^(B|BY|BW|HH|HB|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)[A-Z]\d{4,7}$'),
     ("FR", r'^\d{12}$'),
     ("RU", r'^[ABCEHKMOPTXY]{2}\d{6}$'),
@@ -2854,10 +2854,14 @@ def test_plate_nonempty_per_locale():
 
 
 def test_plate_tr_format():
-    """TR plate must be '{city} {letters} {number}' (e.g. '34 ABC 1234')."""
-    for _ in range(50):
+    """TR plate per Karayolları Trafik Yönetmeliği: 1 harf → 4–5 rakam, 2 harf → 3–4, 3 harf → 2–3."""
+    allowed = {1: (4, 5), 2: (3, 4), 3: (2, 3)}
+    for _ in range(200):
         val = str(jutsu.generate('plate', locale='TR'))
-        assert re.match(r'^\d{2} [A-Z]{1,3} \d{2,4}$', val), f"TR plate format wrong: {val}"
+        m = re.match(r'^(\d{2}) ([A-Z]{1,3}) (\d{2,5})$', val)
+        assert m, f"TR plate format wrong: {val}"
+        assert 1 <= int(m.group(1)) <= 81
+        assert len(m.group(3)) in allowed[len(m.group(2))], f"letter/digit count rule: {val}"
 
 
 def test_plate_de_format():
@@ -3849,7 +3853,8 @@ def test_nsin_nonempty():
     for locale in LOCALES:
         for _ in range(20):
             val = str(jutsu.generate('nsin', locale=locale))
-            assert len(val) >= 7, f"nsin too short for {locale}: {val}"
+            # national form: US CUSIP 9, UK SEDOL 7, DE WKN 6, FR SICOVAM 6, TR/RU 9
+            assert len(val) == {'US': 9, 'UK': 7, 'DE': 6, 'FR': 6}.get(locale, 9), f"nsin length for {locale}: {val}"
             assert re.match(r'^[A-Z0-9]+$', val), f"nsin invalid charset for {locale}: {val}"
 
 

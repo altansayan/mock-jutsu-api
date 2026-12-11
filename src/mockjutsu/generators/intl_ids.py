@@ -198,7 +198,9 @@ class IntlIdsGenerator:
             gender = random.choice('HM')
             state  = random.choice(IntlIdsGenerator._MX_STATES)
             cons   = ''.join(random.choice(IntlIdsGenerator._CONSONANTS) for _ in range(3))
-            alnum  = random.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789')
+            # Position 17 (homonym differentiator) encodes the century: digit → born before 2000,
+            # letter → born 2000 or later (RENAPO CURP instructivo)
+            alnum  = random.choice('0123456789' if year < 2000 else 'ABCDEFGHIJKLMNOPQRSTUVWXYZ')
             first17 = f"{name_part}{year%100:02d}{month:02d}{day:02d}{gender}{state}{cons}{alnum}"
             check = str((10 - sum(alph.index(c) * (18 - i)
                                   for i, c in enumerate(first17)) % 10) % 10)
@@ -402,7 +404,7 @@ class IntlIdsGenerator:
         month = random.randint(1, 12)
         day   = random.randint(1, 28)
         yy    = year % 100
-        mm    = month + (20 if year >= 2000 else 0)
+        mm    = month + (20 if year >= 2000 else 0)   # PESEL: +80 → 1800s, +20 → 2000s, +40 → 2100s
         seq   = random.randint(0, 999)
         gender_d = random.choice([1, 3, 5, 7, 9] if random.random() > 0.5 else [0, 2, 4, 6, 8])
         base = f"{yy:02d}{mm:02d}{day:02d}{seq:03d}{gender_d}"
@@ -430,7 +432,7 @@ class IntlIdsGenerator:
     @staticmethod
     def gen_dk_cpr():
         """Danish CPR — DDMMYY-SSSS. Seq 0000-4999 → 1900s (always past)."""
-        year  = random.randint(1950, 2000)
+        year  = random.randint(1950, 1999)   # serial 0000–3999 always means 1900–1999 (CPR Office)
         month = random.randint(1, 12)
         day   = random.randint(1, 28)
         # First digit 0-3 → year+1900; avoids 1800s and future 2000s interpretations
@@ -465,7 +467,8 @@ class IntlIdsGenerator:
             year  = random.randint(1950, 2005)
             month = random.randint(1, 12)
             day   = random.randint(1, 28)
-            seq   = random.randint(1, 499)
+            # Individual number encodes the century: 000–499 → 1900–1999, 500–999 → 2000–2039 (Skatteetaten)
+            seq   = random.randint(1, 499) if year < 2000 else random.randint(500, 999)
             base9 = [int(x) for x in f"{day:02d}{month:02d}{year%100:02d}{seq:03d}"]
             s1    = (11 - sum(a * b for a, b in zip(base9, w1))) % 11
             if s1 == 10:
@@ -660,7 +663,8 @@ class IntlIdsGenerator:
         year  = random.randint(1950, 2005)
         month = random.randint(1, 12)
         day   = random.randint(1, 28)
-        gender_century = random.choice([1, 2])  # 1=M 1900s, 2=F 1900s
+        # S digit = sex + century: 1/2 → 1900–1999, 5/6 → 2000–2099 (Romanian CNP)
+        gender_century = random.choice([1, 2] if year < 2000 else [5, 6])
         county = random.randint(1, 46)
         seq = random.randint(1, 999)
         base = f"{gender_century}{year%100:02d}{month:02d}{day:02d}{county:02d}{seq:03d}"
@@ -699,7 +703,7 @@ class IntlIdsGenerator:
         month = random.randint(1, 12)
         day   = random.randint(1, 28)
         yy    = year % 100
-        mm    = month + (20 if year >= 2000 else 0)
+        mm    = month + (40 if year >= 2000 else 0)   # EGN: +20 → 1800s, +40 → 2000s
         seq   = random.randint(0, 999)
         base  = [int(x) for x in f"{yy:02d}{mm:02d}{day:02d}{seq:03d}"]
         s     = sum(w * d for w, d in zip(weights, base)) % 11 % 10
@@ -713,7 +717,8 @@ class IntlIdsGenerator:
         year  = random.randint(1950, 2005)
         month = random.randint(1, 12)
         day   = random.randint(1, 28)
-        gender = random.choice([3, 4])  # 3=M 1900s, 4=F 1900s
+        # First digit = sex + century: 3/4 → 1900–1999, 5/6 → 2000–2099 (Isikukood / Asmens kodas)
+        gender = random.choice([3, 4] if year < 2000 else [5, 6])
         seq   = random.randint(0, 999)
         base  = [int(x) for x in f"{gender}{year%100:02d}{month:02d}{day:02d}{seq:03d}"]
         check = ee_lt_check(base)
@@ -727,7 +732,8 @@ class IntlIdsGenerator:
         year  = random.randint(1950, 2005)
         month = random.randint(1, 12)
         day   = random.randint(1, 28)
-        gender = random.choice([3, 4])  # 3=M 1900s, 4=F 1900s
+        # First digit = sex + century: 3/4 → 1900–1999, 5/6 → 2000–2099 (Isikukood / Asmens kodas)
+        gender = random.choice([3, 4] if year < 2000 else [5, 6])
         seq   = random.randint(0, 999)
         base  = [int(x) for x in f"{gender}{year%100:02d}{month:02d}{day:02d}{seq:03d}"]
         check = ee_lt_check(base)

@@ -152,13 +152,18 @@ class TestPinBlockFormat3:
             pin_len = int(val[1], 16)
             assert 4 <= pin_len <= 12, f"PIN length {pin_len} out of range"
 
-    def test_fill_nibbles_are_decimal_digits(self):
-        for _ in range(50):
+    def test_fill_nibbles_are_random_a_to_f(self):
+        # ISO 9564-1 Format 3: fill digits are random values 0xA–0xF (Wikipedia "ISO 9564";
+        # IBM "ISO Format 3": pad value X'A'–X'F'). The previous test asserted 0–9 — it was
+        # written from the same wrong assumption as the code, so it could never catch the bug.
+        seen = set()
+        for _ in range(200):
             val = jutsu.generate('pin_block_fmt3')
             pin_len = int(val[1], 16)
             fill = val[2 + pin_len:]
-            assert all(c in '0123456789' for c in fill), \
-                f"Format 3 fill must be 0-9 digits: '{fill}'"
+            assert fill and all(c in 'ABCDEF' for c in fill), f"Format 3 fill must be A–F: '{fill}'"
+            seen.update(fill)
+        assert len(seen) >= 4, f"fill nibbles are not random: {seen}"
 
     def test_all_chars_uppercase_hex(self):
         for _ in range(50):
@@ -371,16 +376,27 @@ class TestIso8583Reversal:
             val = jutsu.generate('iso8583_reversal')
             assert 'MTI:0400' in val, f"Missing MTI:0400"
 
-    def test_bitmap_fixed_value(self):
+    def test_bitmap_matches_data_elements(self):
+        # Independent check: decode the bitmap and compare it with the DEs actually present
+        # (ISO 8583:1987 §4.3 — bit 1 = secondary bitmap present).
         val = jutsu.generate('iso8583_reversal')
         lines = dict(l.split(':', 1) for l in val.strip().splitlines() if ':' in l)
-        assert lines['BITMAP'] == '7238000008C08100', \
-            f"Wrong bitmap for reversal: {lines['BITMAP']}"
+        bm = lines['BITMAP']
+        n = len(bm) * 4
+        bits = {i + 1 for i in range(n) if int(bm, 16) >> (n - 1 - i) & 1}
+        present = {int(k[2:]) for k in lines if k.startswith('DE')}
+        assert bits - {1} == present, f"bitmap {sorted(bits)} vs DEs {sorted(present)}"
+        assert (1 in bits) == (n == 128) == (max(present) > 64)
 
-    def test_de056_original_data_present(self):
+    def test_de090_original_data_elements(self):
+        # ISO 8583:1987 DE90 Original Data Elements, n 42 = MTI 4 + STAN 6 + date/time 10 +
+        # acquirer id 11 + forwarding id 11. (DE56 holds this only in the 1993 version.)
         for _ in range(20):
             val = jutsu.generate('iso8583_reversal')
-            assert 'DE056:' in val, "DE056 (original data) missing in reversal"
+            m = re.search(r'^DE090:(\d{42})$', val, re.M)
+            assert m, f"DE090 missing or not n42 in reversal: {val}"
+            assert m.group(1)[:4] == '0100'
+            assert 'DE056:' not in val
 
     def test_mockj_marker(self):
         for _ in range(20):

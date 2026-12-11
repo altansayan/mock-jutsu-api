@@ -278,7 +278,8 @@ class TestGenerateIdentity:
 
     def test_rvn_format(self, runner):
         val = _gen(runner, 'rvn')
-        assert re.match(r'^\d{2} \d{6} [A-Z] \d{4}$', val), f"RVN format: {val}"
+        # 12 chars: BB TTMMJJ A SS P (de.wikipedia Versicherungsnummer)
+        assert re.match(r'^\d{2} \d{6} [A-Z] \d{3}$', val), f"RVN format: {val}"
 
     def test_siren_9digits(self, runner):
         val = _gen(runner, 'siren')
@@ -404,7 +405,7 @@ class TestGenerateDocumentDemographic:
     @pytest.mark.parametrize("locale,pattern", [
         ("TR", r'^[A-Z]{2}\d{6}$'),
         ("US", r'^[A-Z]\d{7}$'),
-        ("UK", r'^[A-Z]{5}\d{6}[05][A-Z]\d{3}[A-Z0-9]$'),
+        ("UK", r'^[A-Z9]{5}\d{6}[A-Z9]{2}\d[A-Z]{2}$'),
         ("DE", r'^(B|BY|BW|HH|HB|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)[A-Z]\d{4,7}$'),
         ("FR", r'^\d{12}$'),
         ("RU", r'^[ABCEHKMOPTXY]{2}\d{6}$'),

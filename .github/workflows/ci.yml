@@ -35,7 +35,7 @@ jobs:
 
     - name: Test with pytest
       run: |
-        pytest tests/ -v --cov=mockjutsu --cov-fail-under=85 --ignore=tests/test_external_validators.py
+        pytest tests/ -v --cov=mockjutsu --cov-fail-under=85 --ignore=tests/test_external_validators.py --ignore=tests/test_spec_rules.py
 
   install-smoke-test:
     name: "PyPI Install Smoke Test (${{ matrix.os }})"
@@ -95,6 +95,15 @@ jobs:
         python -m pip install --upgrade pip
         pip install -e ".[validation]" pytest --upgrade
 
-    - name: Run external validator tests
+    # A skipped validation test validates nothing: MOCKJUTSU_FAIL_ON_SKIP turns any skip in
+    # these suites into a red build (three tests were silently skipped until 2026-12).
+    - name: Run external validator, known-vector and spec-rule tests
+      env:
+        MOCKJUTSU_FAIL_ON_SKIP: "1"
       run: |
-        python -m pytest tests/test_external_validators.py -v --override-ini="addopts="
+        python -m pytest tests/test_external_validators.py tests/test_known_vectors.py tests/test_spec_rules.py -v --override-ini="addopts="
+
+    # Every audited bug is re-introduced one at a time; the spec suite must catch each one.
+    - name: Mutation check (spec rules must catch known bugs)
+      run: |
+        python scripts/mutation_check.py

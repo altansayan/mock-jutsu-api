@@ -190,16 +190,11 @@ class TestStdnumIdentity:
         _assert_all("ein", results)
 
     def test_nin(self):
-        pytest.importorskip("stdnum")
-        pytest.importorskip("stdnum.gb.nino", reason="stdnum.gb.nino not available in this version")
-        from stdnum.gb import nino
-        results = []
-        for v in _gen("nin"):
-            try:
-                nino.validate(v)
-                results.append(True)
-            except Exception:
-                results.append(False)
+        # python-stdnum has no gb.nino module: until 2026-12 this test was skipped on every run
+        # (importorskip) while NINO was counted as "externally validated". It now uses the
+        # independent HMRC NIM39110 rule from tests/spec.
+        from spec.rules_id import nino
+        results = [nino(v) is None for v in _gen("nin")]
         _assert_all("nin", results)
 
     def test_utr(self):
@@ -299,29 +294,15 @@ class TestStdnumIdentity:
         _assert_all("inn_individual", results)
 
     def test_snils(self):
-        pytest.importorskip("stdnum")
-        pytest.importorskip("stdnum.ru.snils", reason="stdnum.ru.snils not available in this version")
-        from stdnum.ru import snils
-        results = []
-        for v in _gen("snils"):
-            try:
-                snils.validate(v)
-                results.append(True)
-            except Exception:
-                results.append(False)
+        # stdnum has no ru.snils (test was always skipped). Independent PFR check-number rule.
+        from spec.rules_id import snils
+        results = [snils(v) is None for v in _gen("snils")]
         _assert_all("snils", results)
 
     def test_kpp(self):
-        pytest.importorskip("stdnum")
-        pytest.importorskip("stdnum.ru.kpp", reason="stdnum.ru.kpp not available in this version")
-        from stdnum.ru import kpp
-        results = []
-        for v in _gen("kpp"):
-            try:
-                kpp.validate(v)
-                results.append(True)
-            except Exception:
-                results.append(False)
+        # stdnum has no ru.kpp (test was always skipped). Structure per ФНС ММВ-7-6/435@.
+        import re as _re
+        results = [bool(_re.fullmatch(r"\d{4}[0-9A-Z]{2}\d{3}", v)) for v in _gen("kpp")]
         _assert_all("kpp", results)
 
     def test_ogrn(self):
@@ -592,11 +573,11 @@ class TestMrz:
 
 
 def _load_xsd(filename: str):
-    """Load an ISO 20022 XSD schema from compliance/xsd/. Skip if not found."""
+    """Load an official ISO 20022 XSD schema from compliance/xsd/ (see SOURCE.md).
+    A missing schema is a failure, not a skip — a skipped validation test validates nothing."""
     from lxml import etree
     xsd_path = _XSD_DIR / filename
-    if not xsd_path.exists():
-        pytest.skip(f"XSD not found: {xsd_path}")
+    assert xsd_path.exists(), f"XSD not found: {xsd_path}"
     return etree.XMLSchema(etree.parse(str(xsd_path)))
 
 
@@ -1057,7 +1038,8 @@ class TestOidcTokenSet:
 class TestNachaAch:
 
     def test_nacha_ach_structure(self):
-        """NACHA ACH file — file header record type 1, fixed 94-char lines."""
+        """NACHA ACH file — record layout only. Control totals / entry hash are checked by
+        tests/spec (rules_fin 'nacha'); this test alone let a wrong debit total through."""
         results = []
         for v in _gen("nacha_ach"):
             try:
@@ -1240,7 +1222,9 @@ class TestFintechCritical:
         _assert_all("3ds_eci Mastercard codes", results)
 
     def test_sepa_qr_header(self):
-        """sepa_qr must start with BCD header per EPC QR Code Guideline v2.1."""
+        """sepa_qr header only. Line-by-line EPC069-12 rules (RF vs text reference, IBAN, BIC,
+        amount, size) are in tests/spec (rules_fin 'epc'); this test alone missed a non-RF
+        reference in the structured-reference line."""
         results = []
         for v in _gen("sepa_qr"):
             try:
