@@ -9,6 +9,7 @@ Format rules:
   follower_count    — realistic distribution (power law: most accounts have few followers)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 import string
@@ -70,30 +71,18 @@ class SocialGenerator:
         if dt == 'follower_count':
             return str(self._follower_count())
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── Username ──────────────────────────────────────────────────────────────
 
     def _username(self) -> str:
         """Twitter/X compliant: 4-15 chars, [a-z0-9_], no leading/trailing underscore."""
-        strategy = random.randrange(3)
-
-        if strategy == 0:
-            # adj + noun: e.g. "cooldev", "realninja"
-            base = random.choice(_ADJECTIVES) + random.choice(_NOUNS)
-        elif strategy == 1:
-            # noun + 2-4 digits: e.g. "dev42", "coder2025"
-            base = random.choice(_NOUNS) + str(random.randrange(9000) + 1000)
-        else:
-            # adj + noun + 2 digits: e.g. "boldcoder77"
-            base = (random.choice(_ADJECTIVES) + random.choice(_NOUNS)
-                    + str(random.randrange(90) + 10))
-
-        # Clamp to 15 chars, ensure at least 4
-        base = base[:15]
-        if len(base) < 4:
-            base = base + str(random.randrange(90) + 10)
-        return base
+        # Letters are clipped so that the digits always fit: usernames are used as unique keys.
+        if random.randrange(2) == 0:
+            # noun + 7 digits: e.g. "coder4820931"
+            return random.choice(_NOUNS)[:8] + f"{random.randrange(10 ** 7):07d}"
+        # adj + noun + 5 digits: e.g. "boldcoder77120"
+        return (random.choice(_ADJECTIVES) + random.choice(_NOUNS))[:10] + f"{random.randrange(10 ** 5):05d}"
 
     # ── Hashtag ───────────────────────────────────────────────────────────────
 

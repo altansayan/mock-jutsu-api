@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate profile"
+          "text": "mockjutsu profile"
         }
       ]
     }
@@ -223,7 +223,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
 <p>Die algorithmische Basis hinter mock-jutsu stellt sicher, dass die erzeugten Mock-Daten höchsten Qualitätsansprüchen genügen und gängigen Industriestandards entsprechen. Bei der Generierung der nationalen ID, wie beispielsweise der TCKN, werden spezifische Prüfsummen-Logiken angewendet, sodass die Daten bei Validierungsprozessen in Datenbanken oder API-Endpunkten nicht als fehlerhaft abgelehnt werden. Auch die E-Mail-Adressen und Telefonformate folgen realistischen Mustern, was besonders für die Prüfung von RegEx-Filtern und komplexen Validierungslogiken im Backend essenziell ist. Diese Detailtreue macht die profile-Funktion zu einem unverzichtbaren Bestandteil für Entwickler, die realitätsnahe Szenarien ohne den Einsatz von echten, sensiblen Nutzerdaten abbilden müssen.</p>
 
-<p>Ein wesentlicher Vorteil von mock-jutsu ist die vielseitige Einsetzbarkeit über verschiedene Schnittstellen hinweg. Entwickler können die profile-Funktion direkt über das CLI mittels "mockjutsu generate profile" für schnelle Prototypen nutzen oder sie über "jutsu.generate('profile')" tief in ihre Python-basierten Test-Suiten integrieren. Sogar für Performance-Analysen und Lasttests in JMeter steht mit der Syntax "${__mockjutsu(profile,)}" eine einfache Lösung zur Verfügung. Diese Flexibilität erlaubt es, konsistente Testdaten über die gesamte Toolchain hinweg zu verwenden, vom lokalen Unit-Test bis hin zur automatisierten CI/CD-Pipeline in der Cloud.</p>
+<p>Ein wesentlicher Vorteil von mock-jutsu ist die vielseitige Einsetzbarkeit über verschiedene Schnittstellen hinweg. Entwickler können die profile-Funktion direkt über das CLI mittels "mockjutsu profile" für schnelle Prototypen nutzen oder sie über "jutsu.profile()" tief in ihre Python-basierten Test-Suiten integrieren. Sogar für Performance-Analysen und Lasttests in JMeter steht mit der Syntax "${__mockjutsu(profile,)}" eine einfache Lösung zur Verfügung. Diese Flexibilität erlaubt es, konsistente Testdaten über die gesamte Toolchain hinweg zu verwenden, vom lokalen Unit-Test bis hin zur automatisierten CI/CD-Pipeline in der Cloud.</p>
 
 <p>Die Einsatzmöglichkeiten für diese synthetischen Profile sind vielfältig und decken den gesamten Entwicklungszyklus ab. Sie reichen vom automatisierten Seeding von Entwicklungsdatenbanken bis hin zum Testen von Benutzeroberflächen, bei denen unterschiedliche Textlängen und Datumsformate das Layout beeinflussen könnten. Zudem unterstützt der Einsatz dieser Testdaten die strikte Einhaltung von Datenschutzrichtlinien wie der DSGVO, da keinerlei echte Personenbezüge hergestellt werden. Durch die konsequente Verwendung von mock-jutsu minimieren Entwicklungsteams das Risiko von Datenlecks während der Testphase und beschleunigen gleichzeitig den Release-Prozess durch sofort verfügbare, valide Profile.</p></div>
 
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-profile')">copy</button>
   </div>
-  <div class="term-body" id="term-py-profile"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('profile', locale='TR')</code><code class="py">jutsu.bulk('profile', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['profile'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('profile', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-profile"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.profile(locale='TR')</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-profile')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-profile"><code class="jm">${__mockjutsu(profile,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: profile</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(profile,DE)}</code></div>
+  <div class="term-body" id="term-jm-profile"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-profile')">copy</button>
   </div>
-  <div class="term-body" id="term-api-profile"><code class="p">GET /generate/profile?locale=TR</code><code class="c"># → {"type":"profile","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/profile?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["profile"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-profile"><code class="p">GET /profile?locale=TR</code><code class="p">GET /profile?locale=DE&count=5</code></div>
 </div>
   </div>
 

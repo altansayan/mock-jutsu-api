@@ -9,6 +9,7 @@ Standards:
   block_hash  — same format as tx_hash per chain
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import hashlib
 import random
 import secrets
@@ -204,7 +205,7 @@ class CryptoGenerator:
             hex_lower = raw.hex()
             return f"0x{hex_lower[:4]}...{hex_lower[-4:]}"
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── BIP-39 Mnemonic ───────────────────────────────────────────────────────
 
@@ -272,5 +273,11 @@ class CryptoGenerator:
         return ('0x' + h) if currency == 'eth' else h
 
     def _block_hash(self, currency: str) -> str:
-        """Same format as tx_hash per chain."""
-        return self._tx_hash(currency)
+        """Same format as tx_hash per chain; a Bitcoin block hash must also meet the proof-of-work
+        target, so it starts with many zero hex digits (≥ 8 at difficulty 1, ~19 on mainnet today).
+        Ethereum (proof-of-stake since 2022) has no such constraint."""
+        h = self._tx_hash(currency)
+        if currency == 'eth':
+            return h
+        zeros = random.randint(18, 20)
+        return '0' * zeros + h[zeros:]

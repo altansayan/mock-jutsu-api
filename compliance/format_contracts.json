@@ -174,8 +174,8 @@
     "example": "MTI:0110\nBITMAP:7238000006C00000\nDE002:4111111111111111\nDE003:000000"
   },
   "iso8583_reversal": {
-    "pattern": "^MTI:0400\\nBITMAP:[0-9A-F]{16}\\nDE002:\\d{13,19}\\nDE003:000000",
-    "example": "MTI:0400\nBITMAP:7238000008C08100\nDE002:4111111111111111\nDE003:000000"
+    "pattern": "^MTI:0400\\nBITMAP:([0-9A-F]{16}|[0-9A-F]{32})\\nDE002:\\d{13,19}\\nDE003:000000",
+    "example": "MTI:0400\nBITMAP:F238000008C080000000004000000000\nDE002:4111111111111111\nDE003:000000"
   },
   "3ds_cavv": {
     "pattern": "^[A-Za-z0-9+/]{27}=$",
@@ -307,7 +307,7 @@
     "example": "Classic"
   },
   "cardnetwork": {
-    "pattern": "^(VISA|MC|AMEX|TROY|JCB|DISCOVER|UNIONPAY|MIR|MAESTRO)$",
+    "pattern": "^(VISA|MASTERCARD|AMEX|DINERS|TROY|JCB|DISCOVER|UNIONPAY|MIR|MAESTRO|RUPAY)$",
     "example": "VISA"
   },
   "ykn": {
@@ -391,9 +391,9 @@
     "example": "Augsburg HRB 12345"
   },
   "rvn": {
-    "pattern": "^\\d{2} \\d{6} [A-Z] \\d{4}$",
-    "note": "RU vehicle registration number",
-    "example": "17 280748 A 7568"
+    "pattern": "^\\d{2} \\d{6} [A-Z] \\d{3}$",
+    "note": "DE Rentenversicherungsnummer — 12 chars BB TTMMJJ A SS P (de.wikipedia Versicherungsnummer)",
+    "example": "15 070649 C 103"
   },
   "siren": {
     "pattern": "^\\d{9}$",

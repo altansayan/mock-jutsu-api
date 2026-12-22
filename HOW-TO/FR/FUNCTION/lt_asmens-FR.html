@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-lt_asmens')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-lt_asmens"><code class="jm">${__mockjutsu_intl_ids(lt_asmens)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intl_ids</code><code class="c"># Parameter 1: lt_asmens</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intl_ids(lt_asmens,mask)}</code></div>
+  <div class="term-body" id="term-jm-lt_asmens"><code class="jm">${__mockjutsu_intlids(lt_asmens)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intlids</code><code class="c"># Parameter 1: lt_asmens</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intlids(lt_asmens,mask)}</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-lt_asmens')">copy</button>
   </div>
-  <div class="term-body" id="term-api-lt_asmens"><code class="p">GET /generate/lt_asmens</code><code class="c"># → {"type":"lt_asmens","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/lt_asmens?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["lt_asmens"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/lt_asmens?mask=true</code><code class="p">GET /bulk/lt_asmens?count=5&mask=true</code></div>
+  <div class="term-body" id="term-api-lt_asmens"><code class="p">GET /generate/lt_asmens</code><code class="c"># → {"type":"lt_asmens","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/lt_asmens?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["lt_asmens"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/lt_asmens?mask=true</code><code class="p">GET /bulk/lt_asmens?count=5&mask=true</code></div>
 </div>
   </div>
 

@@ -4,6 +4,7 @@ Standards: ISO 8583-1:1993 v1987, ISO 9564-1:2011, EMV v4.3
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 import secrets
@@ -39,19 +40,23 @@ _RECEIPT_WIDTH = 40
 
 
 def _make_bitmap(*des: int) -> str:
-    """Compute ISO 8583 primary bitmap from DE numbers (1-indexed).
-    Formula: bit (64-N) is set for each present Data Element N.
+    """Compute the ISO 8583 bitmap (hex) from DE numbers (1-indexed).
+    Bit N (counted from the left, 1-based) is set for each present Data Element N.
+    If any element above 64 is present, bit 1 (secondary bitmap present) is set and a
+    128-bit primary+secondary bitmap is returned.
     """
+    n = 128 if max(des) > 64 else 64
+    fields = set(des) | ({1} if n == 128 else set())
     bits = 0
-    for de in des:
-        bits |= (1 << (64 - de))
-    return f"{bits:016X}"
+    for de in fields:
+        bits |= (1 << (n - de))
+    return f"{bits:0{n // 4}X}"
 
 
 # Pre-computed bitmaps for each message type
 _BITMAP_AUTH_REQ  = _make_bitmap(2, 3, 4, 7, 11, 12, 13, 14, 18, 22, 25, 37, 41, 42, 49)
 _BITMAP_AUTH_RESP = _make_bitmap(2, 3, 4, 7, 11, 12, 13, 38, 39, 41, 42)
-_BITMAP_REVERSAL  = _make_bitmap(2, 3, 4, 7, 11, 12, 13, 37, 41, 42, 49, 56)
+_BITMAP_REVERSAL  = _make_bitmap(2, 3, 4, 7, 11, 12, 13, 37, 41, 42, 49, 90)
 
 
 class CardPhysicsGenerator:
@@ -158,8 +163,12 @@ class CardPhysicsGenerator:
 
     def iso8583_reversal(self, locale: str = 'TR') -> str:
         """ISO 8583 v1987 Reversal Request (MTI 0400).
-        DEs: 2,3,4,7,11,12,13,37,41,42,49,56
-        DE056 = orig MTI(4) + orig STAN(6) + orig datetime(10) + acq ID(11)
+        DEs: 2,3,4,7,11,12,13,37,41,42,49,90
+        DE090 Original Data Elements (n 42, ISO 8583:1987) =
+            orig MTI(4) + orig STAN(6) + orig transmission date/time(10)
+            + acquiring institution id(11) + forwarding institution id(11).
+        (DE056 carries this only in ISO 8583:1993; in 1987 DE056 is reserved.)
+        DE090 lives in the secondary bitmap, so bit 1 of the primary bitmap is set.
         """
         pan        = self._fin.generate_card_number('visa')
         now        = datetime.now()
@@ -170,8 +179,9 @@ class CardPhysicsGenerator:
         curr_code, _ = _CURRENCY.get(locale, _CURRENCY['TR'])
         amount     = random.randint(100, 9999999)
         orig_trace = f"{random.randint(1, 999999):06d}"
-        acq_id     = f"MOCKJ{random.randint(100000, 999999):06d}"  # 11 chars
-        de056      = f"0100{orig_trace}{now.strftime('%m%d%H%M%S')}{acq_id}"
+        acq_id     = f"{random.randint(10**10, 10**11 - 1)}"   # n 11
+        fwd_id     = f"{random.randint(10**10, 10**11 - 1)}"   # n 11
+        de090      = f"0100{orig_trace}{now.strftime('%m%d%H%M%S')}{acq_id}{fwd_id}"
 
         return "\n".join([
             "MTI:0400",
@@ -187,7 +197,7 @@ class CardPhysicsGenerator:
             f"DE041:{tid}",
             f"DE042:{mid}",
             f"DE049:{curr_code}",
-            f"DE056:{de056}",
+            f"DE090:{de090}",
         ])
 
     # ── ATM / POS ───────────────────────────────────────────────────────────
@@ -268,9 +278,9 @@ class CardPhysicsGenerator:
             dsh,
             "SALE",
             f"Card  : {masked_pan}",
-            f"Expiry: {exp_yy:02d}/{exp_mm:02d}",
+            f"Expiry: {exp_mm:02d}/{exp_yy:02d}",
             f"Mode  : {entry}",
-            f"AID   : {aid}",
+            *([f"AID   : {aid}"] if entry.startswith("CHIP") else []),   # an AID exists only for chip/contactless
             dsh,
             f"Amount: {curr_name} {amount:>10.2f}",
             dsh,
@@ -297,4 +307,4 @@ class CardPhysicsGenerator:
         if dt == 'iso8583_reversal':      return self.iso8583_reversal(locale)
         if dt == 'atm_session':           return self.atm_session(locale)
         if dt == 'pos_receipt':           return self.pos_receipt(locale)
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

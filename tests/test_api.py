@@ -74,8 +74,9 @@ class TestGenerateEndpoint:
 
     def test_generate_unknown_type_returns_error_status(self):
         r = client.get("/generate/xyzzy_nonexistent")
-        assert r.status_code == 200
+        assert r.status_code == 404
         assert r.json()["status"] == "error"
+        assert "Unknown data type" in r.json()["error"]
 
     def test_generate_response_has_required_fields(self):
         r = client.get("/generate/uuid")
@@ -97,7 +98,7 @@ class TestGenerateEndpoint:
         assert result.startswith("3")
 
     def test_generate_currency_param(self):
-        r = client.get("/generate/eth_address?currency=eth")
+        r = client.get("/generate/crypto_address?currency=eth")
         assert r.status_code == 200
         assert str(r.json()["result"]).startswith("0x")
 
@@ -348,7 +349,7 @@ class TestExportEndpoint:
 
     def test_export_json_default(self):
         r = client.post("/export", json={
-            "schema_map": {"id": "uuid", "name": "fullname"},
+            "schema": {"id": "uuid", "name": "fullname"},
             "count": 3,
         })
         assert r.status_code == 200
@@ -361,7 +362,7 @@ class TestExportEndpoint:
 
     def test_export_csv_format(self):
         r = client.post("/export", json={
-            "schema_map": {"id": "uuid", "phone": "phone"},
+            "schema": {"id": "uuid", "phone": "phone"},
             "count": 3,
             "format": "csv",
         })
@@ -373,7 +374,7 @@ class TestExportEndpoint:
 
     def test_export_sql_format(self):
         r = client.post("/export", json={
-            "schema_map": {"id": "uuid", "name": "fullname"},
+            "schema": {"id": "uuid", "name": "fullname"},
             "count": 2,
             "format": "sql",
             "table": "users",
@@ -383,7 +384,7 @@ class TestExportEndpoint:
         assert result.startswith("INSERT INTO users")
 
     def test_export_response_fields(self):
-        r = client.post("/export", json={"schema_map": {"v": "uuid"}, "count": 1})
+        r = client.post("/export", json={"schema": {"v": "uuid"}, "count": 1})
         data = r.json()
         assert "locale" in data
         assert "count" in data
@@ -393,3 +394,47 @@ class TestExportEndpoint:
     def test_export_missing_schema_returns_422(self):
         r = client.post("/export", json={"count": 5})
         assert r.status_code == 422
+
+
+# ── Limits and invalid bodies ─────────────────────────────────────────────────
+
+class TestLimits:
+
+    @pytest.mark.parametrize("path,body", [
+        ("/template", {"types": ["uuid"], "count": 200000}),
+        ("/template", {"types": ["uuid"], "count": 0}),
+        ("/template", {"types": [], "count": 1}),
+        ("/template", {"count": 1}),
+        ("/template", {"types": ["uuid"], "schema": {"a": "uuid"}}),
+        ("/template", {"types": ["uuid"], "cuont": 5}),
+        ("/template", {"types": ["uuid"] * 101}),
+        ("/export", {"schema": {"a": "uuid"}, "count": 1001}),
+        ("/export", {"schema": {"a": "uuid"}, "format": "xml"}),
+        ("/export", {"schema_map": {"a": "uuid"}, "types": ["uuid"]}),
+    ])
+    def test_invalid_body_is_422(self, path, body):
+        r = client.post(path, json=body)
+        assert r.status_code == 422, r.text
+        assert r.json()["status"] == "error" and r.json()["error"]
+
+    @pytest.mark.parametrize("url", [
+        "/generate/ai_embedding?dims=3000000", "/generate/ai_sparse_vector?nnz=3000000",
+        "/bulk/uuid?count=1001", "/profile?count=101", "/company?count=0",
+        "/generate/reverse_regex?pattern=" + "a" * 201,
+        # each of these used to block a worker: exponential backtracking, nested empty repeats
+        "/generate/reverse_regex?pattern=(a%2B)%2B(?=x)c", "/bulk/reverse_regex?pattern=(?:a|a){28}(?!b)b",
+        "/generate/reverse_regex?pattern=(a%2B)%2B%5C1b", "/generate/reverse_regex?pattern=(((){9999}){9999}){9999}",
+    ])
+    def test_oversized_request_is_422(self, url):
+        r = client.get(url)
+        assert r.status_code == 422 and r.json()["status"] == "error"
+
+    def test_template_schema_form(self):
+        r = client.post("/template", json={"schema": {"id": "uuid", "mobile": "phone"}, "count": 2})
+        assert r.status_code == 200 and set(r.json()["result"][0]) == {"id", "mobile"}
+
+    def test_description_names_the_real_type_count(self):
+        from mockjutsu import __version__
+        from mockjutsu.core import ALL_TYPES
+        info = client.get("/openapi.json").json()["info"]
+        assert str(len(ALL_TYPES)) in info["description"] and info["version"] == __version__

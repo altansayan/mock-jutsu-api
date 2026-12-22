@@ -252,7 +252,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-event_stream')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-event_stream"><code class="jm">${__mockjutsu_event_sourcing(event_stream)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_event_sourcing</code><code class="c"># Parameter 1: event_stream</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-event_stream"><code class="jm">${__mockjutsu_eventsourcing(event_stream)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_eventsourcing</code><code class="c"># Parameter 1: event_stream</code><code class="c"># Parameter 2: (not required for this function)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -260,7 +260,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-event_stream')">copy</button>
   </div>
-  <div class="term-body" id="term-api-event_stream"><code class="p">GET /generate/event_stream</code><code class="c"># → {"type":"event_stream","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/event_stream?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["event_stream"],"count":1}</code></div>
+  <div class="term-body" id="term-api-event_stream"><code class="p">GET /generate/event_stream</code><code class="c"># → {"type":"event_stream","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/event_stream?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["event_stream"],"count":1}</code></div>
 </div>
   </div>
 

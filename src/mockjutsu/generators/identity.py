@@ -4,10 +4,11 @@ Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
 import random
+from mockjutsu.errors import InvalidParameterError
 from collections import Counter
 import secrets
-from datetime import date
-from mockjutsu.algorithms import luhn_check_digit
+from datetime import date, datetime
+from mockjutsu.algorithms import luhn_check_digit, rvnr_check_digit
 
 from mockjutsu.generators.name_data import NAME_POOLS
 
@@ -33,6 +34,13 @@ def _wc(seq, weights):
         if r < cumulative:
             return choice
     return seq[-1]
+
+
+# OKATO top-level region codes (ОК 019-95) used as the first two digits of an internal passport series.
+_RU_OKATO_REGIONS = [1, 3, 4, 5, 7, 8, 10, 11, 12, 14, 15, 17, 18, 19, 20, 22, 24, 25, 26, 27, 28, 29, 32, 33,
+                     34, 36, 37, 38, 40, 41, 42, 44, 45, 46, 47, 49, 50, 52, 53, 54, 56, 57, 58, 60, 61, 63, 64,
+                     65, 66, 67, 68, 69, 70, 71, 73, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89,
+                     90, 91, 92, 93, 94, 95, 96, 97, 98, 99]
 
 
 class IdentityGenerator:
@@ -61,9 +69,11 @@ class IdentityGenerator:
         return "".join(map(str, base))
 
     @staticmethod
-    def generate_ru_inn_corporate():
-        """Russian Corporate Tax ID (INN) — 10 digits, 1 check digit."""
+    def generate_ru_inn_corporate(region=None):
+        """Russian Corporate Tax ID (INN) — 10 digits (the first two are the region), 1 check digit."""
         base = [random.randrange(10) for _ in range(9)]
+        if region:
+            base[:2] = divmod(region, 10)
         weights = [2, 4, 10, 3, 5, 9, 4, 6, 8]
         control = sum(a * b for a, b in zip(base, weights)) % 11 % 10
         base.append(control)
@@ -208,9 +218,9 @@ class IdentityGenerator:
             return f"{digits[:3]} {digits[3:6]} {digits[6:]}"
 
     @staticmethod
-    def generate_tr_mersis():
+    def generate_tr_mersis(vkn=None):
         """Turkish MERSİS company registration — 16 digits (VKN-based)."""
-        vkn    = IdentityGenerator.generate_tr_vkn()
+        vkn    = vkn or IdentityGenerator.generate_tr_vkn()
         suffix = f"{random.randrange(100000):05d}"
         return f"{vkn}0{suffix}"
 
@@ -329,7 +339,15 @@ class IdentityGenerator:
 
     @staticmethod
     def generate_de_rvn():
-        """German Rentenversicherungsnummer — BB TTMMJJ A SSSC, official check digit."""
+        """German Rentenversicherungsnummer (Versicherungsnummer) — 12 characters.
+
+        Layout (de.wikipedia "Versicherungsnummer", § Aufbau):
+          BB  area number · TTMMJJ birth date · A initial of birth surname ·
+          SS  2-digit serial (00–49 male, 50–99 female/diverse) · P check digit.
+        Check digit: replace the letter by its alphabet position (A=01 … Z=26), multiply the
+        12 digits by 2,1,2,5,7,1,2,1,2,1,2,1, add the digit sums of the products, mod 10.
+        Known vector from the same source: 15 070649 C 103.
+        """
         AREA_CODES = [
             10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
             20, 21, 22, 23, 24, 25, 26, 27, 28, 29,
@@ -342,21 +360,10 @@ class IdentityGenerator:
         month  = random.randrange(12) + 1
         year   = random.randrange(60) + 40
         letter = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-        serial = random.randrange(999) + 1
-
-        base = f"{area:02d}{day:02d}{month:02d}{year:02d}{letter}{serial:03d}"
-
-        expanded = ""
-        for c in base:
-            expanded += c if c.isdigit() else f"{ord(c) - ord('A') + 1:02d}"
-
-        total = 0
-        for i, ch in enumerate(expanded):
-            n = int(ch) * (2 if i % 2 == 0 else 1)
-            total += n // 10 + n % 10
-
-        check = total % 10
-        return f"{area:02d} {day:02d}{month:02d}{year:02d} {letter} {serial:03d}{check}"
+        serial = random.randrange(100)
+        head = f"{area:02d}{day:02d}{month:02d}{year:02d}{letter}{serial:02d}"
+        check = rvnr_check_digit(head)
+        return f"{area:02d} {day:02d}{month:02d}{year:02d} {letter} {serial:02d}{check}"
 
     # ── FR ──────────────────────────────────────────────────────────────────────
 
@@ -367,12 +374,31 @@ class IdentityGenerator:
         return "".join(map(str, base + [luhn_check_digit(base)]))
 
     @staticmethod
-    def generate_fr_siret():
+    def generate_fr_siret(siren=None):
         """French SIRET — Luhn-valid SIREN (9) + NIC (4) + Luhn check (1) = 14 digits."""
-        siren = [int(c) for c in IdentityGenerator.generate_fr_siren()]
+        siren = [int(c) for c in siren or IdentityGenerator.generate_fr_siren()]
         nic   = [random.randrange(10) for _ in range(4)]
         base  = siren + nic
         return "".join(map(str, base + [luhn_check_digit(base)]))
+
+    @staticmethod
+    def generate_fr_nir(gender=None, born=None):
+        """French NIR — sex (1 male, 2 female) + birth YYMM + département + commune + order + key (97 − n mod 97)."""
+        sex = {'male': 1, 'female': 2}.get(gender) or random.randrange(2) + 1
+        yy, month = (born.year % 100, born.month) if born else (random.randrange(60) + 40, random.randint(1, 12))
+        base = (f"{sex}{yy:02d}{month:02d}"
+                f"{random.randrange(95) + 1:02d}{random.randrange(999) + 1:03d}{random.randrange(999) + 1:03d}")
+        return f"{base}{97 - (int(base) % 97):02d}"
+
+    @staticmethod
+    def generate_ru_passport(born=None):
+        """Russian internal passport — OKATO region (2) + form print year (2, forms since 1997) + 6 digits.
+
+        Issued from age 14, so the print year is never earlier than that birthday.
+        """
+        first = max(1997, born.year + 14) if born else 1997
+        year  = random.randint(first, max(first, datetime.now().year))
+        return f"{random.choice(_RU_OKATO_REGIONS):02d}{year % 100:02d} {random.randrange(900000) + 100000}"
 
     @staticmethod
     def generate_fr_tva():
@@ -413,10 +439,10 @@ class IdentityGenerator:
     # ── RU ──────────────────────────────────────────────────────────────────────
 
     @staticmethod
-    def generate_ru_ogrn():
+    def generate_ru_ogrn(region=None):
         """Russian OGRN (Primary State Registration) — 13 digits, checksum mod 11."""
         year   = random.randrange(23) + 2
-        region = random.randrange(79) + 1
+        region = region or random.randrange(79) + 1
         seq    = random.randrange(9999999) + 1
         base   = f"1{year:02d}{region:02d}{seq:07d}"
         check  = (int(base) % 11) % 10
@@ -458,9 +484,11 @@ class IdentityGenerator:
         if l == 'UK':
             return "".join(str(random.randrange(10)) for _ in range(9))
         if l == 'DE':
-            letter = random.choice(IdentityGenerator._DE_PASSPORT_LETTERS)
-            alnum = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-            return letter + "".join(random.choice(alnum) for _ in range(8))
+            # PassV Anlage 11: passports start with C, F, G, H, J or K; the serial uses only
+            # C F G H J K L M N P R T V W X Y Z and the digits 1–9 (A B D E I O Q S U and 0 never).
+            letter = random.choice("CFGHJK")
+            rest = IdentityGenerator._DE_PASSPORT_LETTERS + "123456789"
+            return letter + "".join(random.choice(rest) for _ in range(8))
         if l == 'FR':
             d1 = f"{random.randrange(99) + 1:02d}"
             letters = "".join(random.choice(IdentityGenerator._FR_PASSPORT_ALPHA) for _ in range(2))
@@ -499,18 +527,19 @@ class IdentityGenerator:
             digits = "".join(str(random.randrange(10)) for _ in range(7))
             return f"{letter}{digits}"
         if l == 'UK':
-            # DVLA: SSSSS = 5-char block (first 5 of surname padded with 9)
-            # DDMMYY: DoB | G: gender digit | I: initial | NNN: serial | C: check
-            surname_chars = "".join(random.choice(IdentityGenerator._UK_LICENSE_SURNAME) for _ in range(5))
-            day   = random.randrange(28) + 1
-            month = random.randrange(12) + 1
-            year  = random.randrange(60) + 40
-            gender_d = random.choice(["0", "5"])   # 0=male, 5=female (adds 50 to month)
-            m_enc = month if gender_d == "0" else month + 50
-            initial = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
-            serial  = random.randrange(999) + 1
-            check   = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")
-            return f"{surname_chars}{day:02d}{m_enc:02d}{year:02d}{gender_d}{initial}{serial:03d}{check}"
+            # DVLA driver number, 16 characters:
+            #   1–5  first five letters of the surname (padded with 9)
+            #   6    decade digit of birth year · 7–8 birth month (+50 for women) · 9–10 day
+            #   11   last digit of birth year · 12–13 first two initials (padded with 9)
+            #   14   arbitrary digit (usually 9) · 15–16 two computer check letters
+            surname_len = random.randint(2, 5)
+            surname = "".join(random.choice(IdentityGenerator._UK_LICENSE_SURNAME) for _ in range(surname_len)).ljust(5, "9")
+            year  = random.randint(1940, 2006)
+            month = random.randint(1, 12) + random.choice([0, 50])
+            day   = random.randint(1, 28)
+            initials = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") + random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ9")
+            check = "".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(2))
+            return f"{surname}{(year // 10) % 10}{month:02d}{day:02d}{year % 10}{initials}9{check}"
         if l == 'DE':
             state = random.choice(IdentityGenerator._DE_LICENSE_STATES)
             letter = random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
@@ -543,16 +572,12 @@ class IdentityGenerator:
 
         if dt == 'nationalid':
             if l == 'RU':
-                return f"{random.randrange(9000) + 1000} {random.randrange(900000) + 100000}"
+                return self.generate_ru_passport()
             if l == 'US':
                 return self.generate_us_ssn()
             if l == 'UK':
                 return self.generate_uk_ni()
-            if l == 'FR':
-                month = random.randint(1, 12)
-                base = (f"{random.randrange(2) + 1}{random.randrange(60) + 40:02d}{month:02d}"
-                        f"{random.randrange(95) + 1:02d}{random.randrange(999) + 1:03d}{random.randrange(999) + 1:03d}")
-                return f"{base}{97 - (int(base) % 97):02d}"
+            if l == 'FR': return self.generate_fr_nir()
             if l == 'DE':
                 return self.generate_de_steuer_id()
             return self.generate_tr_id()
@@ -640,11 +665,7 @@ class IdentityGenerator:
             if l == 'US': return self.generate_us_ssn()
             if l == 'UK': return self._generate_uk_nhs_number()
             if l == 'DE': return self.generate_de_rvn()
-            if l == 'FR':
-                month = random.randint(1, 12)
-                base = (f"{random.randrange(2) + 1}{random.randrange(60) + 40:02d}{month:02d}"
-                        f"{random.randrange(95) + 1:02d}{random.randrange(999) + 1:03d}{random.randrange(999) + 1:03d}")
-                return f"{base}{97 - (int(base) % 97):02d}"
+            if l == 'FR': return self.generate_fr_nir()
             if l == 'RU': return self.generate_ru_snils()
             return self.generate_tr_sgk()
 
@@ -657,9 +678,12 @@ class IdentityGenerator:
 
         # --- Demographics ---
         if dt == 'age':
-            mn = int(kwargs.get('min', 18))
-            mx = int(kwargs.get('max', 80))
-            if mn >= mx: mx = mn + 1
+            lo, hi = kwargs.get('min'), kwargs.get('max')
+            # one-sided range: the missing bound follows the given one (min=90 → 90–120, max=10 → 0–10)
+            mn = int(lo) if lo is not None else (18 if hi is None or int(hi) >= 18 else 0)
+            mx = int(hi) if hi is not None else (80 if mn <= 80 else max(mn, 120))
+            if mn < 0 or mn > mx:
+                raise InvalidParameterError(f"age needs 0 <= min <= max (got min={mn}, max={mx})")
             return random.randint(mn, mx)
 
         if dt == 'gender':
@@ -705,10 +729,8 @@ class IdentityGenerator:
             return random.choice(pool.get(key, pool['last']))
 
         if dt == 'patronymic':
-            if l == 'RU':
-                key = 'pat_m' if g == 'male' else 'pat_f'
-                return random.choice(pool.get(key, ['Иванович']))
-            return ''
+            # Russian name part: like tckn or snils, the type decides the country, not the locale
+            return random.choice(NAME_POOLS['RU']['pat_m' if g == 'male' else 'pat_f'])
 
         if dt == 'fullname':
             fn = random.choice(pool[g])

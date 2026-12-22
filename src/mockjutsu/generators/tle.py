@@ -20,6 +20,7 @@ Supported types:
 Zero external dependencies: json, math, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import math
 import random
@@ -213,4 +214,4 @@ class TleGenerator:
     def generate(self, data_type: str, **kwargs) -> str:
         if data_type == 'tle_satellite':
             return generate_tle_satellite()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

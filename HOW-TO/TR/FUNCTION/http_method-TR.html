@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-http_method')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-http_method"><code class="jm">${__mockjutsu_web(http_method)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_web</code><code class="c"># Parameter 1: http_method</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-http_method"><code class="jm">${__mockjutsu_meta(http_method)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_meta</code><code class="c"># Parameter 1: http_method</code><code class="c"># Parameter 2: (not required for this function)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-http_method')">copy</button>
   </div>
-  <div class="term-body" id="term-api-http_method"><code class="p">GET /generate/http_method</code><code class="c"># → {"type":"http_method","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/http_method?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["http_method"],"count":1}</code></div>
+  <div class="term-body" id="term-api-http_method"><code class="p">GET /generate/http_method</code><code class="c"># → {"type":"http_method","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/http_method?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["http_method"],"count":1}</code></div>
 </div>
   </div>
 

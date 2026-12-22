@@ -14,28 +14,23 @@ Entropy:
   MSISDN : ~10^8 per locale (locale-fixed prefix + 8-9 random digits)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 from mockjutsu.algorithms import luhn_check_digit
 
 # ──────────────────────────────────────────────────────────────────────────────
-# RBI (Reporting Body Identifier) codes — 3GPP TS 23.003 v17.5.0 Annex B
-# Published by GSMA at gsma.com/services/numbering/imei
+# RBI (Reporting Body Identifier) codes — GSMA TS.06 Annex A
+# (summarised at en.wikipedia.org/wiki/Reporting_Body_Identifier).
+# 00 and 02–09 are test IMEIs and 98 is reserved, so they are not used here.
+# The previous table attached invented body names to unallocated codes (10, 13, 20, 40, 55…).
 # ──────────────────────────────────────────────────────────────────────────────
 _RBI_CODES: list[str] = [
-    "00", "01",   # BABT (UK)
-    "10",         # CTIA (US)
-    "13",         # ARCEP (France)
-    "20",         # TCA (Taiwan)
-    "30", "35",   # IMDA (Singapore)
-    "40", "44",   # GSMA / PTCRB
-    "53",         # TTA (Korea)
-    "54",         # ANATEL (Brazil)
-    "55",         # RCM (Australia)
-    "86",         # MIIT (China)
-    "91",         # NCC (Nigeria)
-    "98",         # TRAI (India)
-    "99",         # TA (UK)
+    "01",         # CTIA (PTCRB), US — active
+    "35",         # TÜV SÜD (BABT), UK — active
+    "86",         # TAF, China — active
+    "99",         # GHA (multi-RAT 3GPP/3GPP2) — active
+    "44", "45", "49", "50", "51", "52", "53", "54", "91",   # historical bodies, TACs still in service
 ]
 
 # ──────────────────────────────────────────────────────────────────────────────
@@ -186,4 +181,4 @@ class TelecomGenerator:
             return self.generate_imsi(locale)
         if dt == "msisdn":
             return self.generate_msisdn(locale)
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

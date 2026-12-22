@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">CLI-Verwendung</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-ai_sparse_vector')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-ai_sparse_vector"><code class="p">mockjutsu generate ai_sparse_vector</code><code class="p">mockjutsu bulk ai_sparse_vector --count 10</code><code class="o">mockjutsu export ai_sparse_vector --count 10 --format json</code><code class="o">mockjutsu export ai_sparse_vector --count 10 --format csv</code><code class="o">mockjutsu export ai_sparse_vector --count 10 --format sql</code><code class="p">mockjutsu generate ai_sparse_vector --dims int</code></div>
+  <div class="term-body" id="term-cli-ai_sparse_vector"><code class="p">mockjutsu generate ai_sparse_vector</code><code class="p">mockjutsu bulk ai_sparse_vector --count 10</code><code class="o">mockjutsu export ai_sparse_vector --count 10 --format json</code><code class="o">mockjutsu export ai_sparse_vector --count 10 --format csv</code><code class="o">mockjutsu export ai_sparse_vector --count 10 --format sql</code><code class="p">mockjutsu generate ai_sparse_vector --dims 8</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-ai_sparse_vector')">copy</button>
   </div>
-  <div class="term-body" id="term-py-ai_sparse_vector"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('ai_sparse_vector')</code><code class="py">jutsu.bulk('ai_sparse_vector', count=10)</code><code class="c"></code><code class="py">jutsu.template(['ai_sparse_vector'], count=5)</code><code class="c"></code><code class="c"># with --dims parameter</code><code class="py">jutsu.generate('ai_sparse_vector', dims='int')</code></div>
+  <div class="term-body" id="term-py-ai_sparse_vector"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('ai_sparse_vector')</code><code class="py">jutsu.bulk('ai_sparse_vector', count=10)</code><code class="c"></code><code class="py">jutsu.template(['ai_sparse_vector'], count=5)</code><code class="c"></code><code class="c"># with --dims parameter</code><code class="py">jutsu.generate('ai_sparse_vector', dims=8)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-ai_sparse_vector')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-ai_sparse_vector"><code class="jm">${__mockjutsu_ai(ai_sparse_vector)}</code><code class="jm">${__mockjutsu_ai(ai_sparse_vector:64|16)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_ai</code><code class="c"># Parameter 1: ai_sparse_vector  OR  ai_sparse_vector:<qualifier></code><code class="c"># Qualifier values: dims|nnz (int)</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-ai_sparse_vector"><code class="jm">${__mockjutsu_ai(ai_sparse_vector)}</code><code class="jm">${__mockjutsu_ai(ai_sparse_vector:64..16)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_ai</code><code class="c"># Parameter 1: ai_sparse_vector  OR  ai_sparse_vector:<qualifier></code><code class="c"># Qualifier values: dims..nnz (int)</code><code class="c"># Parameter 2: (not required for this function)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-ai_sparse_vector')">copy</button>
   </div>
-  <div class="term-body" id="term-api-ai_sparse_vector"><code class="p">GET /generate/ai_sparse_vector</code><code class="c"># → {"type":"ai_sparse_vector","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/ai_sparse_vector?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["ai_sparse_vector"],"count":1}</code></div>
+  <div class="term-body" id="term-api-ai_sparse_vector"><code class="p">GET /generate/ai_sparse_vector</code><code class="c"># → {"type":"ai_sparse_vector","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/ai_sparse_vector?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["ai_sparse_vector"],"count":1}</code></div>
 </div>
   </div>
 

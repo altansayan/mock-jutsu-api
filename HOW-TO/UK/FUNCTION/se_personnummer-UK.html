@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-se_personnummer')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-se_personnummer"><code class="jm">${__mockjutsu_intl_ids(se_personnummer)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intl_ids</code><code class="c"># Parameter 1: se_personnummer</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intl_ids(se_personnummer,mask)}</code></div>
+  <div class="term-body" id="term-jm-se_personnummer"><code class="jm">${__mockjutsu_intlids(se_personnummer)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intlids</code><code class="c"># Parameter 1: se_personnummer</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intlids(se_personnummer,mask)}</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-se_personnummer')">copy</button>
   </div>
-  <div class="term-body" id="term-api-se_personnummer"><code class="p">GET /generate/se_personnummer</code><code class="c"># → {"type":"se_personnummer","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/se_personnummer?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["se_personnummer"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/se_personnummer?mask=true</code><code class="p">GET /bulk/se_personnummer?count=5&mask=true</code></div>
+  <div class="term-body" id="term-api-se_personnummer"><code class="p">GET /generate/se_personnummer</code><code class="c"># → {"type":"se_personnummer","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/se_personnummer?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["se_personnummer"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/se_personnummer?mask=true</code><code class="p">GET /bulk/se_personnummer?count=5&mask=true</code></div>
 </div>
   </div>
 

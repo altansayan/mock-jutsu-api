@@ -1,5 +1,10 @@
 """
-Parity checker: Python generator vs Java (JMeter) generator.
+Parity checker: Python generator vs Java (JMeter) generator — STRUCTURE ONLY.
+
+This compares shapes (key sets, lengths), never validity: matching the Python output is not
+evidence of correctness (a Python-as-ground-truth parity test copied the card-network bug into
+both Java engines). Validity of every implementation is checked against the standards by
+tests/spec (Python: tests/test_spec_rules.py; Java/JMeter: tests/spec/port_check.py in CI).
 
 For every type, generates N samples from both sides and compares structure:
   - JSON types   : top-level key sets must match

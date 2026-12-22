@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-cdc_event')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-cdc_event"><code class="jm">${__mockjutsu_event_sourcing(cdc_event)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_event_sourcing</code><code class="c"># Parameter 1: cdc_event</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-cdc_event"><code class="jm">${__mockjutsu_eventsourcing(cdc_event)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_eventsourcing</code><code class="c"># Parameter 1: cdc_event</code><code class="c"># Parameter 2: (not required for this function)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-cdc_event')">copy</button>
   </div>
-  <div class="term-body" id="term-api-cdc_event"><code class="p">GET /generate/cdc_event</code><code class="c"># → {"type":"cdc_event","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/cdc_event?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["cdc_event"],"count":1}</code></div>
+  <div class="term-body" id="term-api-cdc_event"><code class="p">GET /generate/cdc_event</code><code class="c"># → {"type":"cdc_event","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/cdc_event?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["cdc_event"],"count":1}</code></div>
 </div>
   </div>
 

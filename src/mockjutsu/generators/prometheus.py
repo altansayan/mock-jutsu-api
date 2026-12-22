@@ -22,6 +22,7 @@ Prometheus / OpenMetrics exposition rules (zero external dependencies):
 Zero external dependencies: datetime, json, math, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import json
 import math
@@ -252,4 +253,4 @@ class PrometheusGenerator:
             return generate_prometheus_metrics()
         if data_type == 'openmetrics_snapshot':
             return generate_openmetrics_snapshot()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

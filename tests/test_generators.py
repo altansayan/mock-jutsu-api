@@ -6,6 +6,14 @@ Purpose: Cross-testing 146 parameters across 6 locales (TR, UK, US, DE, FR, RU).
 """
 
 import re
+
+
+def _usps_pub199_valid(val: str) -> bool:
+    """USPS Publication 199 v29 §4.6 MOD 10 (independent oracle — NOT Luhn).
+    From the right: positions 2,4,6… ×3, positions 3,5,7… ×1; check = position 1."""
+    rev = val[:-1][::-1]
+    total = 3 * sum(int(d) for d in rev[0::2]) + sum(int(d) for d in rev[1::2])
+    return (10 - total % 10) % 10 == int(val[-1])
 import pytest
 from mockjutsu.core import jutsu
 
@@ -203,11 +211,11 @@ def test_patronymic_ru_has_value():
         assert len(val) > 0, "RU patronymic must not be empty"
 
 
-def test_patronymic_non_ru_is_empty():
-    """Non-RU patronymic must return an empty string (concept does not apply)."""
+def test_patronymic_is_russian_for_every_locale():
+    """Like tckn or snils: the type decides the country. It used to return '' without a word."""
     for locale in ['TR', 'US', 'UK', 'DE', 'FR']:
         val = jutsu.generate('patronymic', locale=locale)
-        assert val == '', f"Non-RU patronymic should be empty, got '{val}' for {locale}"
+        assert re.fullmatch(r'\w+(вна|чна|ич)', val), f"not a patronymic: '{val}' for {locale}"
 
 
 def test_ru_fullname_has_3_parts():
@@ -357,10 +365,10 @@ def test_cardnum_troy_prefix_and_length():
 
 
 def test_cardnum_mir_prefix():
-    """Mir must start with 2200, 2201, or 2202."""
+    """Mir IIN range is 2200–2204 (ISO/IEC 7812 registry)."""
     for _ in range(50):
         val = jutsu.generate('cardnum', network='mir')
-        assert val[:4] in ('2200', '2201', '2202'), f"Mir prefix wrong: {val}"
+        assert 2200 <= int(val[:4]) <= 2204, f"Mir prefix wrong: {val}"
 
 
 def test_cvv3_is_3_digits():
@@ -657,10 +665,10 @@ def test_de_hrb_format():
 
 
 def test_de_rvn_format():
-    """DE RVN must match BB TTMMJJ A SSSC format."""
+    """DE RVN: 12 chars BB TTMMJJ A SS P (de.wikipedia Versicherungsnummer)."""
     for _ in range(50):
         val = str(jutsu.generate('rvn'))
-        assert re.match(r'^\d{2} \d{6} [A-Z] \d{4}$', val), f"DE RVN format wrong: {val}"
+        assert re.match(r'^\d{2} \d{6} [A-Z] \d{3}$', val), f"DE RVN format wrong: {val}"
 
 
 def test_fr_siren_luhn():
@@ -720,7 +728,7 @@ def test_insurance_id_locale_aware():
     assert re.match(r'^\d{3}-\d{2}-\d{4}$',            str(jutsu.generate('insurance_id', locale='US')))
     # UK: NHS Number (xxx xxx xxxx with spaces)
     assert re.match(r'^\d{3} \d{3} \d{4}$',            str(jutsu.generate('insurance_id', locale='UK')))
-    assert re.match(r'^\d{2} \d{6} [A-Z] \d{4}$',      str(jutsu.generate('insurance_id', locale='DE')))
+    assert re.match(r'^\d{2} \d{6} [A-Z] \d{3}$',      str(jutsu.generate('insurance_id', locale='DE')))
     assert re.match(r'^\d{3}-\d{3}-\d{3} \d{2}$',      str(jutsu.generate('insurance_id', locale='RU')))
 
 
@@ -735,10 +743,11 @@ def test_taxid_locale_aware():
 
 
 def test_defensive_null_safety():
-    """Core must return ERROR for null/empty/unknown inputs."""
-    assert "ERROR" in jutsu.generate(None)
-    assert "ERROR" in jutsu.generate("")
-    assert "ERROR" in jutsu.generate("unknown_random_type_xyz")
+    """Core must raise UnknownDataTypeError for null/empty/unknown inputs."""
+    from mockjutsu.errors import UnknownDataTypeError
+    for bad in (None, "", "unknown_random_type_xyz"):
+        with pytest.raises(UnknownDataTypeError):
+            jutsu.generate(bad)
 
 
 # ---------------------------------------------------------------------------
@@ -2020,38 +2029,19 @@ def test_tx_hash_high_entropy():
 # Sprint 4A — E-Commerce
 # ---------------------------------------------------------------------------
 
-def _usps_luhn_valid(number: str) -> bool:
-    """USPS IMpb 22-digit: Luhn MOD-10 on all 22 digits must equal 0.
-    Reference: USPS Publication 97, Appendix F.
-    Known vector: 9400111899223397522384 → sum=70, 70%10=0 ✓
-    """
-    digits = [int(d) for d in number]
-    total = 0
-    for i, d in enumerate(reversed(digits)):
-        n = d * 2 if i % 2 == 1 else d
-        if n > 9:
-            n -= 9
-        total += n
-    return total % 10 == 0
-
-
 def _ups_check_valid(tracking: str) -> bool:
     """UPS 18-char tracking: 1Z + 15 alphanumeric + 1 check digit.
-    Algorithm: translate letters A=10..Z=35, alternate ×1 / ×2,
-    if product>9 subtract 9, sum all, check = (10 - sum%10) % 10.
-    Reference: public UPS technical documentation.
+    Letters count as (ASCII-3) mod 10, alternate ×1 / ×2, plain sum, mod 10.
+    Source: jkeen/tracking_number_data; its published numbers are checked in test_param_effects.py.
+    (The former version copied the generator's wrong formula, so both agreed with each other.)
     """
     if not tracking.startswith('1Z') or len(tracking) != 18:
         return False
     payload = tracking[2:17]
     total = 0
     for i, c in enumerate(payload):
-        v = int(c) if c.isdigit() else ord(c) - 55
-        if i % 2 == 1:
-            v *= 2
-        if v > 9:
-            v -= 9
-        total += v
+        v = int(c) if c.isdigit() else (ord(c) - 3) % 10
+        total += v * (2 if i % 2 else 1)
     expected = (10 - total % 10) % 10
     return int(tracking[17]) == expected
 
@@ -2087,12 +2077,12 @@ def test_order_id_format():
 
 
 def test_tracking_number_usps():
-    """USPS tracking: 22 digits starting with 92/94, Luhn valid."""
+    """USPS tracking: 22 digits, Publication 199 §4.6 MOD 10 check digit."""
     for _ in range(100):
         val = str(jutsu.generate('tracking_number', carrier='usps'))
         assert re.match(r'^\d{22}$', val), f"USPS format wrong: {val}"
         assert val[:2] in ('92', '94', '70', '93', '95'), f"USPS prefix wrong: {val}"
-        assert _usps_luhn_valid(val), f"USPS Luhn failed: {val}"
+        assert _usps_pub199_valid(val), f"USPS Pub 199 check digit failed: {val}"
 
 
 def test_tracking_number_ups():
@@ -2694,7 +2684,7 @@ def test_lastname_is_string():
 @pytest.mark.parametrize("locale,pattern", [
     ("TR", r'^[A-Z]{2}\d{6}$'),
     ("US", r'^[A-Z]\d{7}$'),
-    ("UK", r'^[A-Z]{5}\d{6}[05][A-Z]\d{3}[A-Z0-9]$'),
+    ("UK", r'^[A-Z9]{5}\d{6}[A-Z9]{2}\d[A-Z]{2}$'),
     ("DE", r'^(B|BY|BW|HH|HB|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)[A-Z]\d{4,7}$'),
     ("FR", r'^\d{12}$'),
     ("RU", r'^[ABCEHKMOPTXY]{2}\d{6}$'),
@@ -2712,7 +2702,7 @@ def test_license_format(locale, pattern):
 
 def test_cardnetwork_valid_values():
     """cardnetwork must be one of the known network names (uppercase)."""
-    valid = {'VISA', 'MC', 'AMEX', 'TROY', 'JCB', 'DISCOVER', 'UNIONPAY', 'MIR', 'MAESTRO'}
+    valid = {'VISA', 'MASTERCARD', 'AMEX', 'DINERS', 'TROY', 'JCB', 'DISCOVER', 'UNIONPAY', 'MIR', 'MAESTRO', 'RUPAY'}
     for _ in range(100):
         val = str(jutsu.generate('cardnetwork'))
         assert val in valid, f"cardnetwork unknown value: {val}"
@@ -2860,10 +2850,14 @@ def test_plate_nonempty_per_locale():
 
 
 def test_plate_tr_format():
-    """TR plate must be '{city} {letters} {number}' (e.g. '34 ABC 1234')."""
-    for _ in range(50):
+    """TR plate per Karayolları Trafik Yönetmeliği: 1 harf → 4–5 rakam, 2 harf → 3–4, 3 harf → 2–3."""
+    allowed = {1: (4, 5), 2: (3, 4), 3: (2, 3)}
+    for _ in range(200):
         val = str(jutsu.generate('plate', locale='TR'))
-        assert re.match(r'^\d{2} [A-Z]{1,3} \d{2,4}$', val), f"TR plate format wrong: {val}"
+        m = re.match(r'^(\d{2}) ([A-Z]{1,3}) (\d{2,5})$', val)
+        assert m, f"TR plate format wrong: {val}"
+        assert 1 <= int(m.group(1)) <= 81
+        assert len(m.group(3)) in allowed[len(m.group(2))], f"letter/digit count rule: {val}"
 
 
 def test_plate_de_format():
@@ -3694,6 +3688,30 @@ def test_figi_known_vectors():
         assert _figi_check_valid(figi), f"Known valid FIGI failed: {figi}"
 
 
+# Source: OMG FIGI 1.0 specification — characters 1–2 must not be one of these
+# ISO 3166 codes, to avoid collisions with ISIN strings. GH and KY were added in
+# FIGI 1.0 via OMG issue FIGI-18 (https://issues.omg.org/issues/FIGI-18).
+# Deliberately NOT imported from the generator — this list is the external oracle.
+_FIGI_SPEC_FORBIDDEN_PREFIXES = {'BS', 'BM', 'GG', 'GB', 'GH', 'KY', 'VG'}
+
+
+def test_figi_prefix_not_forbidden_by_spec():
+    """FIGI prefix must never be an ISIN-colliding country code (OMG FIGI 1.0)."""
+    bad = set()
+    for _ in range(2000):
+        val = str(jutsu.generate('figi'))
+        if val[:2] in _FIGI_SPEC_FORBIDDEN_PREFIXES:
+            bad.add(val)
+    assert not bad, f"FIGI with forbidden prefix (OMG FIGI 1.0): {sorted(bad)[:5]}"
+
+
+def test_figi_prefix_consonants_only():
+    """Characters 1–2 are upper-case consonants (Y counts as a consonant) per Bloomberg FIGI allocation rules."""
+    for _ in range(500):
+        val = str(jutsu.generate('figi'))
+        assert re.match(r'^[B-DF-HJ-NP-TV-Z]{2}G', val), f"FIGI prefix must be consonants: {val}"
+
+
 def test_forex_pair_format():
     """forex_pair must be 'AAA/BBB' (two distinct 3-letter ISO currency codes)."""
     for _ in range(200):
@@ -3831,7 +3849,8 @@ def test_nsin_nonempty():
     for locale in LOCALES:
         for _ in range(20):
             val = str(jutsu.generate('nsin', locale=locale))
-            assert len(val) >= 7, f"nsin too short for {locale}: {val}"
+            # national form: US CUSIP 9, UK SEDOL 7, DE WKN 6, FR SICOVAM 6, TR/RU 9
+            assert len(val) == {'US': 9, 'UK': 7, 'DE': 6, 'FR': 6}.get(locale, 9), f"nsin length for {locale}: {val}"
             assert re.match(r'^[A-Z0-9]+$', val), f"nsin invalid charset for {locale}: {val}"
 
 

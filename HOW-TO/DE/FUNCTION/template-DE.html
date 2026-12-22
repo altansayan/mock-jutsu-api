@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate template"
+          "text": "mockjutsu template fullname phone"
         }
       ]
     }
@@ -223,7 +223,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
 <p>Die Funktionsweise des template-Kommandos basiert auf einem flexiblen Schema-Ansatz, der unterschiedliche Datenfelder logisch miteinander verknüpft. Nutzer können damit Datensätze erstellen, die beispielsweise Namen, Identifikationsnummern wie die TCKN und Telefonnummern in einem einzigen, validen Objekt vereinen. Ein besonderer Vorteil von mock-jutsu liegt in der Vielseitigkeit der Ausgabeformate. Ob als kompaktes JSON-Objekt für REST-API-Mocking, als CSV-Datei für umfangreiche Massenimporte oder als fertige SQL-INSERT-Statements für die direkte Datenbankinitialisierung – die Funktion passt sich nahtlos an die technischen Anforderungen des Projekts an. Dabei folgt der Algorithmus vordefinierten Standards, um sicherzustellen, dass die erzeugten Testdaten syntaktisch korrekt und für die Zielanwendung sofort verarbeitbar sind.</p>
 
-<p>Für Entwickler und QA-Ingenieure ergeben sich daraus vielfältige Einsatzszenarien in der täglichen Praxis. Über die Kommandozeile lassen sich mit dem Befehl mockjutsu generate template blitzschnell Beispieldaten für lokale Entwicklungsumgebungen erstellen. Innerhalb von Python-Applikationen ermöglicht der Aufruf jutsu.generate('template') eine dynamische Datenbereitstellung während der Laufzeit von Unit-Tests. Ein herausragendes Feature für Performance-Spezialisten ist zudem die Integration in JMeter über den Funktionsaufruf ${__mockjutsu(template,)}, was Lasttests mit variablen und realistischen Nutzerprofilen massiv vereinfacht und beschleunigt.</p>
+<p>Für Entwickler und QA-Ingenieure ergeben sich daraus vielfältige Einsatzszenarien in der täglichen Praxis. Über die Kommandozeile lassen sich mit dem Befehl mockjutsu template fullname phone blitzschnell Beispieldaten für lokale Entwicklungsumgebungen erstellen. Innerhalb von Python-Applikationen ermöglicht der Aufruf jutsu.template(['fullname', 'phone']) eine dynamische Datenbereitstellung während der Laufzeit von Unit-Tests. Ein herausragendes Feature für Performance-Spezialisten ist zudem die Integration in JMeter über den Funktionsaufruf ${__mockjutsu(template,)}, was Lasttests mit variablen und realistischen Nutzerprofilen massiv vereinfacht und beschleunigt.</p>
 
 <p>Der strategische Einsatz der template-Funktion innerhalb von mock-jutsu spart wertvolle Zeit bei der manuellen Erstellung von Testfällen und reduziert die Fehlerquote im Entwicklungsprozess. Durch die automatisierte Generierung wird die Testabdeckung erhöht, da Randfälle und verschiedene Datenkonstellationen ohne Mehraufwand simuliert werden können. Die Konsistenz der gelieferten Testdaten sorgt dafür, dass Validierungslogiken innerhalb der Software gründlich geprüft werden können. Somit ist dieses Tool eine unverzichtbare Komponente für jedes Team, das auf Continuous Integration und höchste Softwarequalität setzt.</p></div>
 
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-template')">copy</button>
   </div>
-  <div class="term-body" id="term-py-template"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('template', locale='TR')</code><code class="py">jutsu.bulk('template', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['template'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('template', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-template"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.template(['fullname', 'tckn', 'phone'], count=5, locale='TR')</code><code class="py">jutsu.template({'name': 'fullname', 'mobile': 'phone'}, count=5)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-template')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-template"><code class="jm">${__mockjutsu(template,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: template</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(template,DE)}</code></div>
+  <div class="term-body" id="term-jm-template"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-template')">copy</button>
   </div>
-  <div class="term-body" id="term-api-template"><code class="p">GET /generate/template?locale=TR</code><code class="c"># → {"type":"template","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/template?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["template"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-template"><code class="p">POST /template {"types":["fullname","tckn","phone"],"count":5,"locale":"TR"}</code><code class="p">POST /template {"schema":{"name":"fullname","mobile":"phone"},"count":5}</code></div>
 </div>
   </div>
 

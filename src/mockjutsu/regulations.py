@@ -603,7 +603,7 @@ REGULATION_TAGS: dict[str, dict] = {
     "sepa_qr": {
         "regs": [GDPR],
         "req": "GDPR Art 4(1) — contains IBAN and beneficiary name",
-        "mask": "",
+        "mask": "every IBAN / ACC number: DE89**************3000",
         "never_store": False,
         "notes": "SEPA QR code contains IBAN + payee name — personal financial data",
     },
@@ -762,7 +762,7 @@ REGULATION_TAGS: dict[str, dict] = {
     "transaction": {
         "regs": [KVKK, GDPR, US_GLBA],
         "req": "KVKK Madde 12 / GDPR Art 4(1) / GLBA",
-        "mask": "",
+        "mask": "every IBAN / ACC number: DE89**************3000",
         "never_store": False,
         "notes": "Banking transaction record — contains IBAN, amounts, references; financial personal data",
     },
@@ -823,21 +823,21 @@ REGULATION_TAGS: dict[str, dict] = {
     "eth_wallet": {
         "regs": [],
         "req": "No binding regulation (pseudo-anonymous by design)",
-        "mask": "",
+        "mask": "private key, WIF and keypair → ***; public key and address visible",
         "never_store": False,
         "notes": "ETH wallet — private key must be protected as secret; address is pseudo-anonymous",
     },
     "btc_wallet": {
         "regs": [],
         "req": "No binding regulation (pseudo-anonymous by design)",
-        "mask": "",
+        "mask": "private key, WIF and keypair → ***; public key and address visible",
         "never_store": False,
         "notes": "BTC wallet — private key / WIF must be secret; address pseudo-anonymous",
     },
     "sol_wallet": {
         "regs": [],
         "req": "No binding regulation",
-        "mask": "",
+        "mask": "private key, WIF and keypair → ***; public key and address visible",
         "never_store": False,
         "notes": "Solana wallet — same as ETH/BTC wallet",
     },
@@ -880,14 +880,14 @@ REGULATION_TAGS: dict[str, dict] = {
     "mt940": {
         "regs": [KVKK, GDPR, US_GLBA],
         "req": "KVKK Madde 12 / GDPR Art 4(1) / GLBA",
-        "mask": "",
+        "mask": "every IBAN / ACC number: DE89**************3000",
         "never_store": False,
         "notes": "MT940 bank statement — contains IBAN, balances, transaction details; financial personal data",
     },
     "camt053": {
         "regs": [KVKK, GDPR, US_GLBA],
         "req": "KVKK Madde 12 / GDPR Art 4(1) / GLBA",
-        "mask": "",
+        "mask": "every IBAN / ACC number: DE89**************3000",
         "never_store": False,
         "notes": "ISO 20022 CAMT.053 statement — same as MT940; financial personal data",
     },
@@ -1442,7 +1442,7 @@ REGULATION_TAGS: dict[str, dict] = {
     "pain001": {
         "regs": [GDPR, KVKK, US_GLBA],
         "req": "GDPR Art 4(1) / KVKK Madde 12 / GLBA",
-        "mask": "",
+        "mask": "every IBAN / ACC number: DE89**************3000",
         "never_store": False,
         "notes": "ISO 20022 PAIN.001 — credit transfer initiation; contains debtor/creditor personal data",
     },
@@ -1456,7 +1456,7 @@ REGULATION_TAGS: dict[str, dict] = {
     "sepa_mandate": {
         "regs": [GDPR],
         "req": "GDPR Art 4(1) — mandate contains debtor name and IBAN",
-        "mask": "",
+        "mask": "every IBAN / ACC number: DE89**************3000",
         "never_store": False,
         "notes": "SEPA Direct Debit Mandate — creditor ID + debtor IBAN; personal financial data",
     },

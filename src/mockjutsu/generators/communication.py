@@ -3,6 +3,7 @@ mock-jutsu — Official Communication Generator (Regulatory & Combinatorial)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import secrets
 
@@ -30,17 +31,25 @@ STREETS = {
            "Тверская улица", "Арбат", "Садовая улица"],
 }
 
+# London postcode districts that exist as plain numbers (Royal Mail PAF).
+_UK_LONDON_DISTRICTS = {"E": (2, 18), "N": (2, 22), "NW": (2, 11), "SE": (2, 28), "SW": (2, 20), "W": (2, 14)}
+
+# Mobile ranges per national numbering plan. "carriers" maps the national destination code
+# (trunk 0 dropped, as in E.164) to the subscriber-number length that follows it.
+# Every range below is an allocated mobile range in the national plan (BTK, NANPA, Ofcom,
+# BNetzA, ARCEP, Rossvyaz) — cross-checked against libphonenumber metadata in the tests.
 PHONE_DATA = {
-    "TR": {"prefix": "+90", "carriers": ["532", "533", "542", "544", "505", "506"]},
-    "US": {"prefix": "+1",  "carriers": ["555", "212", "310", "415", "718", "312"]},
-    # UK: 4-digit prefix → 6 trailing digits → 10 subscriber digits total after +44
-    # 7700 omitted (reserved sub-ranges per Ofcom)
-    "UK": {"prefix": "+44", "carriers": ["7911", "7800", "7712", "7490"]},
-    "DE": {"prefix": "+49", "carriers": ["151", "160", "170", "171", "176"]},
-    # FR: E.164 drops the trunk prefix 0, so "06"→"6", "07"→"7" (1 digit)
-    # 1-digit prefix + 8 trailing digits = 9 subscriber digits after +33
-    "FR": {"prefix": "+33", "carriers": ["6", "7"]},
-    "RU": {"prefix": "+7",  "carriers": ["916", "999", "903", "917", "926"]},
+    "TR": {"prefix": "+90", "carriers": {"532": 7, "533": 7, "542": 7, "544": 7, "505": 7, "506": 7}},
+    # NANP: NPA-NXX-XXXX, the exchange (NXX) must start with 2–9. NPA 555 is not a real area code.
+    "US": {"prefix": "+1",  "carriers": {"212": 7, "310": 7, "415": 7, "718": 7, "312": 7, "646": 7}},
+    # Ofcom: 07xxx + 6 digits. 07911 and 07700 contain unallocated / drama-reserved blocks.
+    "UK": {"prefix": "+44", "carriers": {"7900": 6, "7800": 6, "7712": 6, "7490": 6, "7550": 6}},
+    # BNetzA: 0151/0152/0157/0176 take 8 subscriber digits, 0160/0170/0171 take 7.
+    "DE": {"prefix": "+49", "carriers": {"151": 8, "160": 7, "170": 7, "171": 7, "176": 8}},
+    # ARCEP: 06 xx and 07 3x–9x are mobile (070–072 not allocated), 8 digits after 6/7.
+    "FR": {"prefix": "+33", "carriers": {"60": 7, "61": 7, "62": 7, "64": 7, "65": 7, "66": 7, "67": 7,
+                                         "68": 7, "73": 7, "74": 7, "75": 7, "76": 7, "77": 7, "78": 7}},
+    "RU": {"prefix": "+7",  "carriers": {"916": 7, "999": 7, "903": 7, "917": 7, "926": 7}},
 }
 
 PLATE_REGIONS = {
@@ -49,20 +58,21 @@ PLATE_REGIONS = {
     "DE": ["B", "M", "H", "HH", "S", "K"],
 }
 
+# Only names reserved by RFC 2606 §3 (example.com/.net/.org): test mail can never reach a real mailbox.
 EMAIL_DOMAINS = {
-    "TR": ["testposta.com.tr", "mock-mail.net.tr", "ornek-eposta.tr", "deneme-posta.org"],
-    "US": ["testmail.us", "mockmail.net", "samplemail.org", "devtest-mail.io"],
-    "UK": ["testmail.co.uk", "mockpost.org.uk", "samplemail.uk", "devmail.co.uk"],
-    "DE": ["testmail.de", "mustermail.de", "beispiel-post.de", "probemail.org"],
-    "FR": ["testmail.fr", "courrielfaux.fr", "exemple-mail.fr", "fakepost.org"],
-    "RU": ["testmail.ru", "testovaya-pochta.ru", "primer-mail.ru", "fakepost.org"],
+    "TR": ["posta.example.com", "eposta.example.net", "ornek.example.org"],
+    "US": ["mail.example.com", "inbox.example.net", "sample.example.org"],
+    "UK": ["post.example.com", "mailbox.example.net", "sample.example.org"],
+    "DE": ["post.example.com", "muster.example.net", "beispiel.example.org"],
+    "FR": ["courriel.example.com", "exemple.example.net", "boite.example.org"],
+    "RU": ["pochta.example.com", "primer.example.net", "yaschik.example.org"],
 }
 
 _UK_PLATE_LETTERS = "ABCEGHJKLMNOPRSTWXYZ"
-_UK_PLATE_RAND    = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+_UK_PLATE_RAND    = "ABCDEFGHJKLMNOPRSTUVWXYZ"   # DVLA: I and Q are never used in the random letters
 _RU_PLATE_CHARS   = "ABEKMHOPCTYX"
 _US_PLATE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-_FR_PLATE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+_FR_PLATE_LETTERS = "ABCDEFGHJKLMNPQRSTVWXYZ"   # SIV: no I, O, U
 _DE_PLATE_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 _TR_PLATE_LETTERS = "ABCDEFGHJKLMNPRSTUVYZ"
 
@@ -74,8 +84,11 @@ class CommunicationGenerator:
         l = locale.upper()
         if l == "TR":
             city    = random.choice(PLATE_REGIONS["TR"])
-            letters = "".join(random.choice(_TR_PLATE_LETTERS) for _ in range(random.randrange(3) + 1))
-            return f"{city} {letters} {random.randrange(9990) + 10}"
+            # Karayolları Trafik Yönetmeliği: 1 harf → 4–5 rakam, 2 harf → 3–4 rakam, 3 harf → 2–3 rakam.
+            n_letters = random.randrange(3) + 1
+            letters = "".join(random.choice(_TR_PLATE_LETTERS) for _ in range(n_letters))
+            n_digits = random.choice({1: (4, 5), 2: (3, 4), 3: (2, 3)}[n_letters])
+            return f"{city} {letters} {random.randrange(10 ** (n_digits - 1), 10 ** n_digits)}"
         if l == "UK":
             region = random.choice(_UK_PLATE_LETTERS) + random.choice(_UK_PLATE_LETTERS)
             age    = random.choice(["23", "73", "24", "74"])
@@ -86,8 +99,12 @@ class CommunicationGenerator:
             letters = "".join(random.choice(_DE_PLATE_LETTERS) for _ in range(random.randrange(2) + 1))
             return f"{city}-{letters} {random.randrange(9999) + 1}"
         if l == "FR":
-            l1 = "".join(random.choice(_FR_PLATE_LETTERS) for _ in range(2))
-            l2 = "".join(random.choice(_FR_PLATE_LETTERS) for _ in range(2))
+            # SIV (arrêté du 9 février 2009): letters I, O, U unused; SS never used; WW reserved (temporary).
+            while True:
+                l1 = "".join(random.choice(_FR_PLATE_LETTERS) for _ in range(2))
+                l2 = "".join(random.choice(_FR_PLATE_LETTERS) for _ in range(2))
+                if "SS" not in (l1, l2) and l1 != "WW":
+                    break
             return f"{l1}-{random.randrange(900) + 100}-{l2}"
         if l == "RU":
             region = random.choice(PLATE_REGIONS["RU"])
@@ -100,12 +117,11 @@ class CommunicationGenerator:
         l = locale.upper()
         data = PHONE_DATA.get(l, PHONE_DATA["TR"])
         prefix  = data["prefix"]
-        carrier = random.choice(data["carriers"])
-        # Trailing digit count per locale so that total subscriber digits are E.164-correct:
-        # UK: 4-digit carrier + 6 = 10 | FR: 1-digit carrier + 8 = 9 | others: 3-digit + 7 = 10
-        _local_len = {"UK": 6, "FR": 8}
-        local_len = _local_len.get(l, 7)
+        carrier = random.choice(list(data["carriers"]))
+        local_len = data["carriers"][carrier]
         local   = "".join(str(random.randrange(10)) for _ in range(local_len))
+        if l == "US":
+            local = str(random.randrange(2, 10)) + local[1:]   # NANP exchange code starts with 2–9
 
         if atomic in ('country', 'country_code'):
             return prefix
@@ -123,16 +139,20 @@ class CommunicationGenerator:
         if l == "US":
             return f"{random.randrange(90000) + 10000}"
         if l == "UK":
-            area    = random.choice(["SW", "EC", "WC", "SE", "E", "N", "NW", "W", "EC"])
-            letters = "".join(random.choice("ABCDEFGHJKLMNPRSTUVWXY") for _ in range(2))
-            return f"{area}{random.randrange(9) + 1} {random.randrange(9) + 1}{letters}"
+            # Royal Mail PAF: London districts that exist as plain numbers (EC/WC/W1/SW1 only
+            # exist with a sub-district letter, so they are excluded). The two inward-code
+            # letters never use C, I, K, M, O or V.
+            area, (lo, hi) = random.choice(list(_UK_LONDON_DISTRICTS.items()))
+            letters = "".join(random.choice("ABDEFGHJLNPQRSTUWXYZ") for _ in range(2))
+            return f"{area}{random.randint(lo, hi)} {random.randrange(10)}{letters}"
         if l == "DE":
             return f"{random.randrange(90000) + 10000}"
         if l == "FR":
-            # Valid FR range: 01000–97999
-            return f"{random.randrange(97000) + 1000:05d}"
+            # La Poste: department 01–95 (96 does not exist) + 3 digits; overseas 971–976
+            dept = random.choice([d for d in range(1, 96)] + [971, 972, 973, 974, 976])
+            return f"{dept:02d}{random.randrange(1000):03d}" if dept < 100 else f"{dept}{random.randrange(100):02d}"
         if l == "RU":
-            return f"{random.randrange(900000) + 100000}"
+            return f"{random.randrange(101000, 695000)}"   # Почта России: 101000 (Moscow) – 694xxx (Sakhalin)
         return f"{random.randrange(90000) + 10000}"
 
     def generate_address(self, locale="TR", atomic=None):
@@ -170,6 +190,6 @@ class CommunicationGenerator:
             l      = locale.upper()
             domain = random.choice(EMAIL_DOMAINS.get(l, EMAIL_DOMAINS["TR"]))
             prefixes = ["user", "test", "mock", "dev", "demo", "sandbox", "ninja"]
-            return f"{random.choice(prefixes)}{random.randrange(9900) + 100}@{domain}"
+            return f"{random.choice(prefixes)}{random.randrange(9999900) + 100}@{domain}"
 
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

@@ -181,7 +181,7 @@ def _pin_block_format0_valid(block_hex: str) -> bool:
 
 
 def _pin_block_format3_valid(block_hex: str) -> bool:
-    """ISO 9564-1 Format 3: nibble[0]=3, nibble[1]=PIN_len(4-12), PIN digits 0-9, filler=0-9 (not 0xF)."""
+    """ISO 9564-1 Format 3: nibble[0]=3, nibble[1]=PIN_len(4-12), PIN digits 0-9, fill nibbles A–F."""
     if len(block_hex) != 16:
         return False
     nibbles = [int(c, 16) for c in block_hex]
@@ -192,7 +192,7 @@ def _pin_block_format3_valid(block_hex: str) -> bool:
         return False
     if any(nibbles[i] > 9 for i in range(2, 2 + pin_len)):
         return False
-    return all(nibbles[i] <= 9 for i in range(2 + pin_len, 16))
+    return all(0xA <= nibbles[i] <= 0xF for i in range(2 + pin_len, 16))
 
 
 def _ndef_uri_valid(hex_record: str) -> bool:
@@ -377,7 +377,7 @@ def test_pin_block_known_vectors():
 
 
 def test_pin_block_fmt3_known_vectors():
-    """ISO 9564-1 Format 3 PIN block: format nibble=3, PIN length 4-12, filler=0-9."""
+    """ISO 9564-1 Format 3 PIN block: format nibble=3, PIN length 4-12, fill nibbles A–F."""
     v = _load_vectors()
     for block in v["pin_block_fmt3"]["valid_blocks"]:
         assert _pin_block_format3_valid(block), f"PIN block Format 3 vector failed: {block}"
@@ -918,39 +918,31 @@ def test_ohlcv_candles_structural_invariants():
     assert not failures, "OHLCV structural invariant violations:\n" + "\n".join(failures)
 
 
+def _rvnr_valid(value: str) -> bool:
+    """Independent RVNR check (de.wikipedia 'Versicherungsnummer') — deliberately NOT imported from
+    mockjutsu, so a wrong algorithm in the library cannot make this test pass."""
+    raw = value.replace(" ", "")
+    if len(raw) != 12 or not (raw[:8].isdigit() and raw[8].isalpha() and raw[9:].isdigit()):
+        return False
+    digits = raw[:8] + f"{ord(raw[8].upper()) - 64:02d}" + raw[9:11]
+    weights = (2, 1, 2, 5, 7, 1, 2, 1, 2, 1, 2, 1)
+    total = sum(sum(divmod(int(d) * w, 10)) for d, w in zip(digits, weights))
+    return total % 10 == int(raw[11])
+
+
 def test_rvn_check_digit_known_vector():
-    """German RVN: known vector '65 071119 C 1004'; weighted checksum (even×2/odd×1 on expanded string)."""
+    """German RVNR: published example '15 070649 C 103' (de.wikipedia) must validate, fabricated
+    or mis-sized values must not, and every generated value must pass the same independent check."""
     v = _load_vectors()["rvn"]
-    trace = v["algorithm_trace"]
-
-    def rvn_check(raw_base: str) -> int:
-        expanded = ""
-        for c in raw_base:
-            expanded += c if c.isdigit() else f"{ord(c) - ord('A') + 1:02d}"
-        total = 0
-        for i, ch in enumerate(expanded):
-            n = int(ch) * (2 if i % 2 == 0 else 1)
-            total += n // 10 + n % 10
-        return total % 10
-
-    base = trace["input"]
-    expected_expanded = trace["expanded"]
-    expected_total = trace["total"]
-    expected_check = trace["check"]
-
-    # Build expanded string and verify
-    expanded = ""
-    for c in base:
-        expanded += c if c.isdigit() else f"{ord(c) - ord('A') + 1:02d}"
-    assert expanded == expected_expanded, f"RVN expanded mismatch: {expanded!r} != {expected_expanded!r}"
-    assert rvn_check(base) == expected_check, f"RVN check digit mismatch: expected {expected_check}"
-
     for example in v["valid_examples"]:
-        # parse 'BB TTMMJJ L SSSC' and verify check digit
-        parts = example.split()
-        inner = parts[0] + parts[1] + parts[2] + parts[3][:3]
-        check_stored = int(parts[3][3])
-        assert rvn_check(inner) == check_stored, f"RVN vector failed: {example}"
+        assert _rvnr_valid(example), f"published RVNR vector failed: {example}"
+    for example in v["invalid_examples"]:
+        assert not _rvnr_valid(example), f"invalid RVNR accepted: {example}"
+    from mockjutsu.core import jutsu
+    for _ in range(300):
+        val = str(jutsu.generate("rvn", locale="DE"))
+        assert _rvnr_valid(val), f"generated RVNR invalid: {val}"
+        assert _rvnr_valid(str(jutsu.generate("insurance_id", locale="DE")))
 
 
 def test_generator_outputs_match_contracts():

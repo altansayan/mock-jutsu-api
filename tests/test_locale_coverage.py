@@ -64,7 +64,7 @@ class TestBankAccountLocale:
         for locale in LOCALES:
             min_len = self._MIN_LEN[locale]
             results = []
-            for v in _gen("bankaccount", locale):
+            for v in _gen("iban", locale):   # was "bankaccount" — not a type; the test measured the ERROR string
                 results.append(len(v) >= min_len)
             _assert_locale_all("bankaccount length", locale, results)
 

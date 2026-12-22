@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Utilisation CLI</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-camt053')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-camt053"><code class="p">mockjutsu generate camt053 --locale TR</code><code class="p">mockjutsu generate camt053 --locale DE</code><code class="p">mockjutsu bulk camt053 --count 10 --locale TR</code><code class="o">mockjutsu export camt053 --count 10 --format json --locale TR</code><code class="o">mockjutsu export camt053 --count 10 --format csv --locale TR</code><code class="o">mockjutsu export camt053 --count 10 --format sql --locale TR</code></div>
+  <div class="term-body" id="term-cli-camt053"><code class="p">mockjutsu generate camt053 --locale TR</code><code class="p">mockjutsu generate camt053 --locale DE</code><code class="p">mockjutsu bulk camt053 --count 10 --locale TR</code><code class="o">mockjutsu export camt053 --count 10 --format json --locale TR</code><code class="o">mockjutsu export camt053 --count 10 --format csv --locale TR</code><code class="o">mockjutsu export camt053 --count 10 --format sql --locale TR</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate camt053 --locale TR --mask</code><code class="p">mockjutsu bulk camt053 --count 5 --locale TR --mask</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">API Python</span>
     <button class="copy-btn" onclick="copyTerm('term-py-camt053')">copy</button>
   </div>
-  <div class="term-body" id="term-py-camt053"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('camt053', locale='TR')</code><code class="py">jutsu.bulk('camt053', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['camt053'], count=5, locale='TR')</code></div>
+  <div class="term-body" id="term-py-camt053"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('camt053', locale='TR')</code><code class="py">jutsu.bulk('camt053', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['camt053'], count=5, locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('camt053', locale='TR', mask=True)</code><code class="py">jutsu.bulk('camt053', count=5, locale='TR', mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-camt053')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-camt053"><code class="jm">${__mockjutsu_bank_statement(camt053,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_bank_statement</code><code class="c"># Parameter 1: camt053</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu_bank_statement(camt053,DE)}</code></div>
+  <div class="term-body" id="term-jm-camt053"><code class="jm">${__mockjutsu_bankstatement(camt053,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_bankstatement</code><code class="c"># Parameter 1: camt053</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu_bankstatement(camt053,DE)}</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_bankstatement(camt053,TR,mask)}</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-camt053')">copy</button>
   </div>
-  <div class="term-body" id="term-api-camt053"><code class="p">GET /generate/camt053?locale=TR</code><code class="c"># → {"type":"camt053","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/camt053?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["camt053"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-camt053"><code class="p">GET /generate/camt053?locale=TR</code><code class="c"># → {"type":"camt053","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/camt053?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["camt053"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/camt053?locale=TR&mask=true</code><code class="p">GET /bulk/camt053?count=5&locale=TR&mask=true</code></div>
 </div>
   </div>
 
@@ -274,6 +274,10 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
               <td><span class="param-flag">--locale</span></td>
               <td><span class="param-vals">TR|UK|US|DE|FR|RU</span></td>
               <td>Region / locale for locale-aware output</td>
+            </tr><tr>
+              <td><span class="param-flag">--mask</span></td>
+              <td><span class="param-vals">true | false</span></td>
+              <td>Return a regulation-compliant masked value (PCI DSS, GDPR, KVKK…)</td>
             </tr></tbody>
   </table>
 </div>

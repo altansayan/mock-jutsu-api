@@ -6,11 +6,12 @@ CEF log (ArcSight/SIEM format), X.509 certificate fields, pcap hex dump.
 All output is algorithmically generated — not cryptographically valid.
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 import secrets
 import string
-from datetime import datetime, timezone, timedelta
+from datetime import date, datetime, timezone, timedelta
 
 _PWD_SPECIAL = '!@#$%^&*()-_=+[]{}|;:,.<>?'
 _BCRYPT_ALPHABET = './ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -43,18 +44,27 @@ _CEF_EVENTS = [
 ]
 
 _COMMON_NAMES = [
-    "api.example.com", "secure.corp.net", "auth.internal.io",
-    "app.enterprise.org", "gateway.prod.local", "portal.company.com",
-    "vpn.office.net", "sso.enterprise.io",
+    "api.example.com", "secure.example.net", "auth.example.org",
+    "app.example.org", "gateway.example.net", "portal.example.com",
+    "vpn.example.net", "sso.example.com",
 ]
 
-_CA_ISSUERS = [
-    "CN=DigiCert TLS RSA SHA256 2020 CA1, O=DigiCert Inc, C=US",
-    "CN=Let's Encrypt Authority X3, O=Let's Encrypt, C=US",
-    "CN=Sectigo RSA Domain Validation Secure Server CA, O=Sectigo Limited, C=GB",
-    "CN=GlobalSign RSA OV SSL CA 2018, O=GlobalSign nv-sa, C=BE",
-    "CN=Amazon RSA 2048 M02, O=Amazon, C=US",
-    "CN=Microsoft Azure TLS Issuing CA 01, O=Microsoft Corporation, C=US",
+# (algorithm, key sizes, issuers) — signature algorithm, key size and CA always belong together.
+# CA names are fictional.
+_CERT_PROFILES = [
+    ("sha256WithRSAEncryption", [2048, 3072, 4096], [
+        "CN=Mock Trust TLS RSA CA 1, O=Mock Trust Services, C=US",
+        "CN=Novex TLS RSA SHA256 CA 2, O=Novex Certification, C=GB",
+        "CN=Sandbox Domain Validation RSA CA, O=Sandbox PKI, C=DE",
+    ]),
+    ("ecdsa-with-SHA256", [256], [
+        "CN=Mock Trust TLS ECC P-256 CA 1, O=Mock Trust Services, C=US",
+        "CN=Novex TLS ECC CA 3, O=Novex Certification, C=GB",
+    ]),
+    ("ecdsa-with-SHA384", [384], [
+        "CN=Mock Trust TLS ECC P-384 CA 1, O=Mock Trust Services, C=US",
+        "CN=Sandbox ECC Root-signed CA, O=Sandbox PKI, C=DE",
+    ]),
 ]
 
 _ORGANIZATIONS = [
@@ -62,8 +72,6 @@ _ORGANIZATIONS = [
     "Enterprise Solutions LLC", "DataSystems GmbH", "InfoSec Corp",
 ]
 
-_ALGORITHMS  = ["sha256WithRSAEncryption", "ecdsa-with-SHA256"]
-_KEY_SIZES   = [2048, 4096]
 _COUNTRIES   = ["US", "GB", "DE", "TR", "NL", "FR", "JP", "SG"]
 
 _PCAP_PAYLOADS = [
@@ -99,12 +107,18 @@ def generate_x509_cert():
     org     = random.choice(_ORGANIZATIONS)
     country = random.choice(_COUNTRIES)
     subject = f"CN={cn}, O={org}, OU=IT Security, C={country}"
-    issuer  = random.choice(_CA_ISSUERS)
+    algorithm, key_sizes, issuers = random.choice(_CERT_PROFILES)
+    issuer  = random.choice(issuers)
     serial  = secrets.token_hex(16)
 
     now        = datetime.now(timezone.utc)
-    not_before = now - timedelta(days=random.randint(30, 365))
-    not_after  = not_before + timedelta(days=random.choice([365, 397, 730]))
+    not_before = now - timedelta(days=random.randint(1, 60))
+    # CA/B Forum Baseline Requirements §6.3.2 (Ballot SC-081): maximum TLS leaf validity is
+    # 398 days, 200 days for certificates issued from 2026-03-15, 100 days from 2027-03-15,
+    # 47 days from 2029-03-15.
+    limit = 47 if not_before.date() >= date(2029, 3, 15) else 100 if not_before.date() >= date(2027, 3, 15) \
+        else 200 if not_before.date() >= date(2026, 3, 15) else 398
+    not_after  = not_before + timedelta(days=random.choice([limit, limit - 10, max(limit // 2, 30)]))
 
     fp_bytes    = secrets.token_bytes(32)
     fingerprint = ':'.join(f'{b:02X}' for b in fp_bytes)
@@ -115,8 +129,8 @@ def generate_x509_cert():
     cert = {
         "version":    3,
         "serial":     serial,
-        "algorithm":  random.choice(_ALGORITHMS),
-        "key_size":   random.choice(_KEY_SIZES),
+        "algorithm":  algorithm,
+        "key_size":   random.choice(key_sizes),
         "subject":    subject,
         "issuer":     issuer,
         "not_before": not_before.strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -167,9 +181,15 @@ def generate_pcap_hex():
         total_len.to_bytes(2, 'big') +
         secrets.randbits(16).to_bytes(2, 'big') +   # ID
         b'\x40\x00' +                                # Don't Fragment
-        b'\x40\x06\x00\x00' +                       # TTL=64, proto=TCP, chksum=0
+        b'\x40\x06\x00\x00' +                       # TTL=64, proto=TCP, checksum filled below
         src_ip + dst_ip
     )
+    # RFC 791 §3.1 header checksum and RFC 793 §3.1 TCP checksum (with pseudo-header), so that
+    # Wireshark / tcpdump do not flag every packet as corrupt.
+    ip_header = ip_header[:10] + _inet_checksum(ip_header).to_bytes(2, 'big') + ip_header[12:]
+    pseudo = src_ip + dst_ip + b'\x00\x06' + (len(tcp_header) + len(payload)).to_bytes(2, 'big')
+    tcp_csum = _inet_checksum(pseudo + tcp_header + payload)
+    tcp_header = tcp_header[:16] + tcp_csum.to_bytes(2, 'big') + tcp_header[18:]
 
     frame = dst_mac + src_mac + ethertype + ip_header + tcp_header + payload
     frame_len = len(frame)
@@ -207,10 +227,26 @@ def generate_password() -> str:
     return ''.join(chars)
 
 
+def _inet_checksum(data: bytes) -> int:
+    """Internet checksum (RFC 1071): one's-complement of the one's-complement sum of 16-bit words."""
+    if len(data) % 2:
+        data += b'\x00'
+    total = sum(int.from_bytes(data[i:i + 2], 'big') for i in range(0, len(data), 2))
+    while total >> 16:
+        total = (total & 0xFFFF) + (total >> 16)
+    return ~total & 0xFFFF
+
+
 def generate_password_hash() -> str:
     """bcrypt-format password hash: $2b$<cost>$<22-char salt><31-char hash>."""
     cost = random.randint(10, 14)
-    body = ''.join(secrets.choice(_BCRYPT_ALPHABET) for _ in range(53))
+    # bcrypt base64 packs bytes into 6-bit characters, so trailing characters carry padding bits:
+    #   salt  = 16 bytes in 22 chars → last char holds 2 data bits → only '.', 'O', 'e', 'u'
+    #   hash  = 23 bytes in 31 chars → last char holds 4 data bits → every 4th alphabet character
+    # Strict implementations reject other values (e.g. passlib warns, OpenBSD normalises).
+    salt = ''.join(secrets.choice(_BCRYPT_ALPHABET) for _ in range(21)) + secrets.choice('.Oeu')
+    digest = ''.join(secrets.choice(_BCRYPT_ALPHABET) for _ in range(30)) + secrets.choice(_BCRYPT_ALPHABET[::4])
+    body = salt + digest
     return f"$2b${cost:02d}${body}"
 
 
@@ -235,4 +271,4 @@ class SecurityGenerator:
             return generate_password_hash()
         if data_type == 'cve_id':
             return generate_cve_id()
-        return f"ERROR: Unknown security type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown security type '{data_type}'")

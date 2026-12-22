@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index,follow">
 <title>Mock Jutsu — psd2_consent | FR</title>
-<meta name="description" content="PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS (HMAC-SHA256).">
+<meta name="description" content="PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS, header alg PS256. Structure only: the signature does not verify.">
 <meta name="author" content="Altan Sezer Ayan (A.S.A)">
 <meta name="keywords" content="mock data, fake data, test data, mockjutsu, mock-jutsu, psd2_consent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,13 +27,13 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://altansayan.github.io/mock-jutsu-api/HOW-TO/FR/FUNCTION/psd2_consent-FR.html">
 <meta property="og:title" content="Mock Jutsu — psd2_consent | FR">
-<meta property="og:description" content="PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS (HMAC-SHA256).">
+<meta property="og:description" content="PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS, header alg PS256. Structure only: the signature does not verify.">
 <meta property="og:image" content="https://altansayan.github.io/mock-jutsu-api/assets/banner.png">
 <meta property="og:site_name" content="Mock Jutsu">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://altansayan.github.io/mock-jutsu-api/HOW-TO/FR/FUNCTION/psd2_consent-FR.html">
 <meta name="twitter:title" content="Mock Jutsu — psd2_consent | FR">
-<meta name="twitter:description" content="PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS (HMAC-SHA256).">
+<meta name="twitter:description" content="PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS, header alg PS256. Structure only: the signature does not verify.">
 <meta name="twitter:image" content="https://altansayan.github.io/mock-jutsu-api/assets/banner.png">
 <meta name="twitter:creator" content="@altansezerayan">
 <script type="application/ld+json">{
@@ -42,7 +42,7 @@
     {
       "@type": "TechArticle",
       "headline": "Mock Jutsu — psd2_consent — FR",
-      "description": "PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS (HMAC-SHA256).",
+      "description": "PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS, header alg PS256. Structure only: the signature does not verify.",
       "url": "https://altansayan.github.io/mock-jutsu-api/HOW-TO/FR/FUNCTION/psd2_consent-FR.html",
       "inLanguage": "fr",
       "author": {
@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Utilisation CLI</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-psd2_consent')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-psd2_consent"><code class="p">mockjutsu generate psd2_consent --locale UK --amount 250.00</code><code class="p">mockjutsu generate psd2_consent --locale DE</code><code class="p">mockjutsu bulk psd2_consent --count 10 --locale TR</code><code class="o">mockjutsu export psd2_consent --count 10 --format json --locale TR</code><code class="o">mockjutsu export psd2_consent --count 10 --format csv --locale TR</code><code class="o">mockjutsu export psd2_consent --count 10 --format sql --locale TR</code><code class="p">mockjutsu generate psd2_consent --amount float</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate psd2_consent --locale TR --mask</code><code class="p">mockjutsu bulk psd2_consent --count 5 --locale TR --mask</code></div>
+  <div class="term-body" id="term-cli-psd2_consent"><code class="p">mockjutsu generate psd2_consent --locale UK --amount 250.00</code><code class="p">mockjutsu generate psd2_consent --locale DE</code><code class="p">mockjutsu bulk psd2_consent --count 10 --locale TR</code><code class="o">mockjutsu export psd2_consent --count 10 --format json --locale TR</code><code class="o">mockjutsu export psd2_consent --count 10 --format csv --locale TR</code><code class="o">mockjutsu export psd2_consent --count 10 --format sql --locale TR</code><code class="p">mockjutsu generate psd2_consent --amount 49.90</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate psd2_consent --locale TR --mask</code><code class="p">mockjutsu bulk psd2_consent --count 5 --locale TR --mask</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">API Python</span>
     <button class="copy-btn" onclick="copyTerm('term-py-psd2_consent')">copy</button>
   </div>
-  <div class="term-body" id="term-py-psd2_consent"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('psd2_consent', locale='TR')</code><code class="py">jutsu.bulk('psd2_consent', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['psd2_consent'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --amount parameter</code><code class="py">jutsu.generate('psd2_consent', amount='float', locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('psd2_consent', locale='TR', mask=True)</code><code class="py">jutsu.bulk('psd2_consent', count=5, locale='TR', mask=True)</code></div>
+  <div class="term-body" id="term-py-psd2_consent"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('psd2_consent', locale='TR')</code><code class="py">jutsu.bulk('psd2_consent', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['psd2_consent'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --amount parameter</code><code class="py">jutsu.generate('psd2_consent', amount=49.90, locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('psd2_consent', locale='TR', mask=True)</code><code class="py">jutsu.bulk('psd2_consent', count=5, locale='TR', mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-psd2_consent')">copy</button>
   </div>
-  <div class="term-body" id="term-api-psd2_consent"><code class="p">GET /generate/psd2_consent?locale=TR</code><code class="c"># → {"type":"psd2_consent","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/psd2_consent?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["psd2_consent"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/psd2_consent?locale=TR&mask=true</code><code class="p">GET /bulk/psd2_consent?count=5&locale=TR&mask=true</code></div>
+  <div class="term-body" id="term-api-psd2_consent"><code class="p">GET /generate/psd2_consent?locale=TR</code><code class="c"># → {"type":"psd2_consent","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/psd2_consent?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["psd2_consent"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/psd2_consent?locale=TR&mask=true</code><code class="p">GET /bulk/psd2_consent?count=5&locale=TR&mask=true</code></div>
 </div>
   </div>
 

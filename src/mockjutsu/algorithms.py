@@ -25,6 +25,39 @@ _V_P = [
 
 
 # ══════════════════════════════════════════════════════════════════════════════
+# TEXT HELPERS
+# ══════════════════════════════════════════════════════════════════════════════
+
+# Letters that Unicode NFKD cannot decompose to ASCII. Cyrillic follows ICAO Doc 9303
+# Part 3 (machine-readable transliteration), the scheme used in passports/MRZ.
+_ASCII_SPECIAL = {
+    'ı': 'i', 'İ': 'I', 'ß': 'ss', 'æ': 'ae', 'Æ': 'AE', 'ø': 'o', 'Ø': 'O',
+    'œ': 'oe', 'Œ': 'OE', 'đ': 'd', 'Đ': 'D', 'ł': 'l', 'Ł': 'L', 'þ': 'th', 'Þ': 'TH',
+}
+_CYRILLIC_ICAO = {
+    'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'E', 'Ж': 'ZH',
+    'З': 'Z', 'И': 'I', 'Й': 'I', 'К': 'K', 'Л': 'L', 'М': 'M', 'Н': 'N', 'О': 'O',
+    'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U', 'Ф': 'F', 'Х': 'KH', 'Ц': 'TS',
+    'Ч': 'CH', 'Ш': 'SH', 'Щ': 'SHCH', 'Ъ': 'IE', 'Ы': 'Y', 'Ь': '', 'Э': 'E',
+    'Ю': 'IU', 'Я': 'IA',
+}
+for _k, _v in list(_CYRILLIC_ICAO.items()):
+    _CYRILLIC_ICAO[_k.lower()] = _v.lower()
+
+
+def to_ascii(text: str) -> str:
+    """Transliterate to printable ASCII (Gülten→Gulten, ı→i, Москва→Moskva).
+
+    Used wherever a standard only allows ASCII: EMV QR "ans" fields, e-mail
+    local-parts. Characters with no mapping are dropped, never kept.
+    """
+    import unicodedata
+    mapped = ''.join(_ASCII_SPECIAL.get(c) or _CYRILLIC_ICAO.get(c, c) for c in str(text))
+    decomposed = unicodedata.normalize('NFKD', mapped)
+    return ''.join(c for c in decomposed if 0x20 <= ord(c) <= 0x7E)
+
+
+# ══════════════════════════════════════════════════════════════════════════════
 # GENERATION HELPERS  (return check digit, used by generators)
 # ══════════════════════════════════════════════════════════════════════════════
 
@@ -42,6 +75,20 @@ def luhn_check_digit(digits: list[int]) -> int:
     return (10 - total % 10) % 10
 
 
+def gs1_mod10_check(digits: list[int]) -> int:
+    """
+    GS1 MOD-10 check digit — GS1 General Specifications v24.0 §7.9.
+    Weight pattern from right: pos-1 (rightmost) → 3, pos-2 → 1, alternating.
+    Test vectors (all verified):
+      EAN-13 payload 590123412345  → check 7
+      EAN-8  payload 9638507       → check 4
+      UPC-A  payload 03600029145   → check 2
+    Also USPS IMpb (Publication 199 v29 §4.6): payload 921239123456781234567 → check 0
+    """
+    total = sum(d * (3 if i % 2 == 0 else 1) for i, d in enumerate(reversed(digits)))
+    return (10 - total % 10) % 10
+
+
 def iban_check_digits(prefix: str, body: str) -> str:
     """ISO 13616 MOD-97 check digits (2-digit string) for IBAN generation.
 
@@ -51,6 +98,109 @@ def iban_check_digits(prefix: str, body: str) -> str:
     numeric = "".join(str(ord(c) - 55) if c.isalpha() else c for c in rearranged)
     check = 98 - int(numeric) % 97
     return f"{check:02d}"
+
+
+def rvnr_check_digit(head11: str) -> int:
+    """German Rentenversicherungsnummer check digit over the first 11 characters (BB TTMMJJ A SS).
+
+    Source: de.wikipedia.org/wiki/Versicherungsnummer — letter → 2-digit alphabet position,
+    weights 2,1,2,5,7,1,2,1,2,1,2,1, sum of the digit sums of each product, mod 10.
+    Vector: '15070649C10' → 3  (15 070649 C 103).
+    """
+    digits = "".join(c if c.isdigit() else f"{ord(c.upper()) - 64:02d}" for c in head11)
+    weights = (2, 1, 2, 5, 7, 1, 2, 1, 2, 1, 2, 1)
+    return sum(sum(divmod(int(d) * w, 10)) for d, w in zip(digits, weights)) % 10
+
+
+# ── Canonical IBAN generation (single source for every generator) ────────────
+# BBAN structures copied from the SWIFT IBAN Registry (Release 99, 2024):
+#   n = digits, a = upper-case letters, c = upper-case alphanumeric.
+# National check digits are computed where the national standard defines them,
+# so the result also passes bank-side BBAN validation, not only MOD-97.
+IBAN_BBAN_STRUCTURE = {
+    "TR": [("n", 5), ("0", 1), ("n", 16)],          # 5!n1!n16!c — reserved digit is '0'
+    "DE": [("n", 8), ("n", 10)],                     # 8!n10!n  (BLZ + account)
+    "GB": [("a", 4), ("n", 6), ("n", 8)],            # 4!a6!n8!n (bank, sort code, account)
+    "FR": [("n", 5), ("n", 5), ("c", 11), ("rib", 2)],   # 5!n5!n11!c2!n + clé RIB
+    "NL": [("a", 4), ("n", 10)],                     # 4!a10!n
+    "BE": [("n", 3), ("n", 7), ("be", 2)],           # 3!n7!n2!n + MOD 97 national key
+    "AT": [("n", 5), ("n", 11)],                     # 5!n11!n
+    "ES": [("n", 4), ("n", 4), ("es", 2), ("n", 10)],    # 4!n4!n1!n1!n10!n + dígitos de control
+    "IT": [("cin", 1), ("n", 5), ("n", 5), ("c", 12)],   # 1!a5!n5!n12!c + CIN
+    "RU": [("n", 9), ("n", 5), ("n", 15)],           # 9!n5!n15!c (BIC, branch, account)
+}
+_UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+_ALNUM = _UPPER + "0123456789"
+# Banque de France letter→digit table for the RIB key: A,J→1 · B,K,S→2 · C,L,T→3 · D,M,U→4 ·
+# E,N,V→5 · F,O,W→6 · G,P,X→7 · H,Q,Y→8 · I,R,Z→9
+_RIB_LETTERS = {c: d for d, letters in zip("123456789", ("AJ", "BKS", "CLT", "DMU", "ENV", "FOW", "GPX", "HQY", "IRZ"))
+                for c in letters}
+
+
+def _rib_key(bank: str, branch: str, account: str) -> str:
+    """French clé RIB: 97 − ((89·bank + 15·branch + 3·account) mod 97); letters → digits per Banque de France table."""
+    acc = "".join(_RIB_LETTERS.get(ch, ch) for ch in account)
+    return f"{97 - (89 * int(bank) + 15 * int(branch) + 3 * int(acc)) % 97:02d}"
+
+
+def _es_dc(digits: str) -> str:
+    w = [1, 2, 4, 8, 5, 10, 9, 7, 3, 6]
+    r = 11 - sum(int(d) * k for d, k in zip(digits, w)) % 11
+    return "0" if r == 11 else "1" if r == 10 else str(r)
+
+
+_CIN_ODD = dict(zip("0123456789", [1, 0, 5, 7, 9, 13, 15, 17, 19, 21]))
+_CIN_ODD.update(dict(zip(_UPPER, [1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23])))
+
+
+def _it_cin(body22: str) -> str:
+    """Italian CIN over ABI(5)+CAB(5)+account(12): odd positions via table, even positions A=0../0=0.., mod 26."""
+    s = 0
+    for i, ch in enumerate(body22):
+        if i % 2 == 0:
+            s += _CIN_ODD[ch]
+        else:
+            s += int(ch) if ch.isdigit() else ord(ch) - 65
+    return chr(65 + s % 26)
+
+
+def random_bban(country: str, bank_code: str | None = None) -> str:
+    """Random BBAN for ``country`` that matches the registry structure and national check digits.
+
+    ``bank_code`` fixes the leading bank identifier (countries whose BBAN starts with it).
+    """
+    import random as _r
+    spec = IBAN_BBAN_STRUCTURE[country]
+    parts = []
+    for kind, n in spec:
+        if kind == "n":
+            parts.append("".join(_r.choice("0123456789") for _ in range(n)))
+        elif kind == "a":
+            parts.append("".join(_r.choice(_UPPER) for _ in range(n)))
+        elif kind == "c":
+            parts.append("".join(_r.choice(_ALNUM) for _ in range(n)))
+        elif kind == "0":
+            parts.append("0" * n)
+        else:
+            parts.append(kind)  # placeholder, filled below
+    if bank_code:
+        parts[0] = bank_code
+    if country == "FR":
+        parts[3] = _rib_key(parts[0], parts[1], parts[2])
+    elif country == "BE":
+        k = int(parts[0] + parts[1]) % 97
+        parts[2] = f"{k or 97:02d}"
+    elif country == "ES":
+        parts[2] = _es_dc("00" + parts[0] + parts[1]) + _es_dc(parts[3])
+    elif country == "IT":
+        parts[0] = _it_cin(parts[1] + parts[2] + parts[3])
+    return "".join(parts)
+
+
+def random_iban(country: str, bank_code: str | None = None) -> str:
+    """Canonical IBAN generator — every generator that embeds an IBAN must call this."""
+    bban = random_bban(country, bank_code)
+    return f"{country}{iban_check_digits(country, bban)}{bban}"
 
 
 def aba_routing_check_digit(digits: list[int]) -> int:

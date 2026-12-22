@@ -16,6 +16,7 @@ GBM price model (zero external dependencies):
 Zero external dependencies: datetime, json, math, random, uuid (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import datetime
 import json
 import math
@@ -45,8 +46,10 @@ _INTERVAL_SECS = {
     '1d':  86400,
 }
 
-# Per-interval GBM σ (daily vol ~25%, scaled by √(dt/86400))
-_BASE_DAILY_VOL = 0.25
+# Per-interval GBM σ. 25 % is a typical *annualised* equity volatility; the daily σ is
+# 0.25 / √252 ≈ 1.6 % (252 trading days). Using 0.25 as the daily σ produced 20–70 % daily
+# candles. Intraday intervals scale by √(dt/86400).
+_BASE_DAILY_VOL = 0.25 / math.sqrt(252)
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -190,4 +193,4 @@ class OhlcvGenerator:
             return generate_ohlcv_candles()
         if data_type == 'market_tick':
             return generate_market_tick()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

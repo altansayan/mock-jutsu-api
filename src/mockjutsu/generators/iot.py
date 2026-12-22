@@ -67,9 +67,11 @@ _NFC_TAG_PROFILES = [
     ("00:02", "18", "MIFARE Classic 4K", 4096),
     ("03:44", "20", "MIFARE DESFire EV1",8192),
     ("00:44", "20", "MIFARE Plus SL3",   4096),
-    ("00:04", "28", "MIFARE Plus SL1",   1024),
-    ("03:04", "60", "MIFARE DESFire",    4096),
+    ("00:04", "08", "MIFARE Plus SL1",   2048),   # SL1 emulates Classic: SAK 08 (2K) / 18 (4K)
 ]
+# ATQA/SAK pairs from NXP AN10833 "MIFARE type identification procedure". SAK 0x28 and 0x60
+# (used before) do not identify these products. All profiles above are NXP parts, whose UID
+# manufacturer byte is 0x04 (ISO/IEC 7816-6).
 
 # NFC Forum URI RTD v1.0, Table 3 — prefix code → URI prefix string
 _URI_PREFIX_MAP = {
@@ -85,10 +87,10 @@ _URI_PREFIX_MAP = {
 }
 
 _URI_HOSTS = [
-    "example.com", "api.example.org", "shop.test.io",
-    "auth.demo.net", "pay.service.co", "device.iot.local",
-    "hub.connect.app", "data.edge.tech", "link.tag.cloud",
-    "nfc.reader.dev",
+    "example.com", "api.example.org", "shop.example.net",
+    "auth.example.com", "pay.example.com", "device.example.net",
+    "hub.example.org", "data.example.net", "link.example.com",
+    "nfc.example.org",
 ]
 
 # EMVCo AIDs + ISO 7816-5 registered AIDs (public registry)
@@ -163,6 +165,8 @@ class IoTGenerator:
             raw = bytes([mfr]) + secrets.token_bytes(6)
         else:
             raw = secrets.token_bytes(4)
+            while raw[0] == 0x88:   # 0x88 is the cascade tag (CT) — never the first byte of a single-size UID
+                raw = secrets.token_bytes(4)
         return ":".join(f"{b:02X}" for b in raw)
 
     @staticmethod
@@ -324,7 +328,7 @@ class IoTGenerator:
         atqa, sak, tag_type, capacity = random.choice(_NFC_TAG_PROFILES)
         ndef = IoTGenerator.generate_ndef_uri()
         return {
-            "uid":            IoTGenerator.generate_nfc_uid(),
+            "uid":            ":".join(f"{b:02X}" for b in b"\x04" + secrets.token_bytes(6)),   # NXP = 0x04
             "atqa":           atqa,
             "sak":            sak,
             "type":           tag_type,
@@ -469,8 +473,8 @@ class IoTGenerator:
             ['temperature', 'humidity', 'pressure', 'motion', 'light', 'co2', 'voltage']
         )
         readings_map = {
-            'temperature': {'celsius': round(random.uniform(-40.0, 85.0), 2),
-                            'fahrenheit': round(random.uniform(-40.0, 85.0) * 9 / 5 + 32, 2)},
+            'temperature': (lambda c: {'celsius': round(c, 2), 'fahrenheit': round(c * 9 / 5 + 32, 2)})(
+                random.uniform(-40.0, 85.0)),
             'humidity':    {'percent': round(random.uniform(0.0, 100.0), 2)},
             'pressure':    {'hpa': round(random.uniform(900.0, 1100.0), 2)},
             'motion':      {'detected': random.choice([True, False]),

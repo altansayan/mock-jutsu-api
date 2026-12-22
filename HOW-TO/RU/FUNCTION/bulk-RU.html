@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate bulk"
+          "text": "mockjutsu bulk tckn --count 10"
         }
       ]
     }
@@ -223,9 +223,9 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
 <p>Алгоритмическая гибкость функции bulk заключается в её полной совместимости со всеми глобальными флагами генерации mock-jutsu. Пользователь может применять параметры локализации для создания регионально-зависимых наборов, настраивать сетевые атрибуты или финансовые показатели, такие как валюты и форматы транзакций. Внутренние механизмы библиотеки оптимизированы для работы с большими объемами информации, что гарантирует стабильную производительность даже при формировании выборок из десятков тысяч элементов. Такой подход позволяет генерировать не просто случайный шум, а структурированные тестовые данные, которые соответствуют реальным бизнес-требованиям и техническим спецификациям проекта.</p>
 
-<p>Сценарии применения bulk охватывают практически все этапы жизненного цикла разработки ПО. При проектировании баз данных функция незаменима для первичного наполнения таблиц (seeding), что позволяет проверить эффективность индексов и сложных SQL-запросов на реалистичных объемах. В области нагрузочного тестирования интеграция через JMeter с использованием конструкции ${__mockjutsu(bulk,)} дает возможность имитировать тысячи уникальных пользовательских запросов, предотвращая кэширование на стороне сервера и выявляя реальные узкие места системы. Также через интерфейс командной строки mockjutsu generate bulk можно быстро подготовить JSON-файлы для мок-серверов или интеграционных тестов в CI/CD пайплайнах.</p>
+<p>Сценарии применения bulk охватывают практически все этапы жизненного цикла разработки ПО. При проектировании баз данных функция незаменима для первичного наполнения таблиц (seeding), что позволяет проверить эффективность индексов и сложных SQL-запросов на реалистичных объемах. В области нагрузочного тестирования интеграция через JMeter с использованием конструкции ${__mockjutsu(bulk,)} дает возможность имитировать тысячи уникальных пользовательских запросов, предотвращая кэширование на стороне сервера и выявляя реальные узкие места системы. Также через интерфейс командной строки mockjutsu bulk tckn можно быстро подготовить JSON-файлы для мок-серверов или интеграционных тестов в CI/CD пайплайнах.</p>
 
-<p>Для разработчика, использующего Python, вызов jutsu.generate('bulk') становится удобным инструментом внутри юнит-тестов, позволяя динамически создавать входные параметры для функций обработки массивов. Главное преимущество mock-jutsu здесь — это предсказуемость и чистота кода. Вместо ручного хардкодинга значений вы получаете гибкий инструмент, который адаптируется под любые изменения в схеме данных. Использование функции bulk значительно повышает качество верификации продукта, помогая обнаруживать ошибки переполнения, некорректной обработки списков и проблемы с производительностью интерфейса на ранних этапах разработки.</p></div>
+<p>Для разработчика, использующего Python, вызов jutsu.bulk('tckn', count=10) становится удобным инструментом внутри юнит-тестов, позволяя динамически создавать входные параметры для функций обработки массивов. Главное преимущество mock-jutsu здесь — это предсказуемость и чистота кода. Вместо ручного хардкодинга значений вы получаете гибкий инструмент, который адаптируется под любые изменения в схеме данных. Использование функции bulk значительно повышает качество верификации продукта, помогая обнаруживать ошибки переполнения, некорректной обработки списков и проблемы с производительностью интерфейса на ранних этапах разработки.</p></div>
 
   <div class="terminals">
     <div class="term">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-bulk')">copy</button>
   </div>
-  <div class="term-body" id="term-py-bulk"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('bulk', locale='TR')</code><code class="py">jutsu.bulk('bulk', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['bulk'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('bulk', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-bulk"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.bulk('tckn', count=10, locale='TR')</code><code class="py">jutsu.bulk('cardnum', count=5, network='mastercard', mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-bulk')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-bulk"><code class="jm">${__mockjutsu(bulk,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: bulk</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(bulk,DE)}</code></div>
+  <div class="term-body" id="term-jm-bulk"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-bulk')">copy</button>
   </div>
-  <div class="term-body" id="term-api-bulk"><code class="p">GET /generate/bulk?locale=TR</code><code class="c"># → {"type":"bulk","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/bulk?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["bulk"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-bulk"><code class="p">GET /bulk/tckn?count=10&locale=TR</code><code class="p">GET /bulk/cardnum?count=5&network=mastercard&mask=true</code></div>
 </div>
   </div>
 

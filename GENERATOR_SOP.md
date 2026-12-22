@@ -13,11 +13,27 @@ Her generator dosyasının başındaki docstring'e kaynak ekle:
 # Standard: T.C. Kimlik No, https://tckimlik.nvi.gov.tr/
 ```
 
+### 1b. Kural Kataloğuna Ekle (ZORUNLU — 2026-12 denetiminden sonra)
+`tests/spec/rules_*.py` içine standardın **bütün** kurallarını madde madde yaz:
+uzunluk, karakter kümesi, önek/aralık, yasaklı değerler, zorunlu alanlar, iç toplamlar/sayaçlar,
+kontrol haneleri, tarih sınırları, locale uyumu. Checksum bunlardan sadece biridir.
+- Her `@rule(...)` kaynağını yazar (standart adı + bölüm/URL). Kaynaksız kural yok.
+- Kural `mockjutsu`'dan tablo/sabit/yardımcı **import etmez** (döngüsel olur).
+- Dış kütüphane kullanıyorsan önce neyi doğruladığını oku (ör. schwifty ulusal BBAN kontrolünü
+  yalnızca `validate_bban=True` ile yapar; stdnum CURP'ta gelecek tarihe bakmaz). Kapsamadığı kuralları ayrıca yaz.
+- Dış standardı olmayan tip için `no_standard(...)` ile **gerekçe** yaz.
+- `tests/test_spec_rules.py::NEGATIVE` listesine kuralın reddetmesi gereken en az bir kötü değer ekle.
+- Bilinen hata türüyse `scripts/mutation_check.py` listesine mutasyonunu ekle.
+Yeni tip kural olmadan eklenirse `test_every_type_has_rules_or_a_reason` CI'ı kırar.
+
 ### 2. Test Vektörü Ekle
 `compliance/algorithm_vectors.json` dosyasına en az 2 gerçek-dünya değeri ekle:
 - Checksum olan her algoritma için zorunlu
 - Gerçek değer kullan (örn. IBM'in CUSIP'i, bilinen geçerli bir IBAN)
 - Geçerli VE geçersiz değer ekle
+- **Vektör yayımlanmış bir kaynaktan kopyalanır, asla kendi kodumuzla üretilmez.** `reference`
+  alanı vektörün geçtiği sayfayı gösterir (kurumun ana sayfası değil). 2026-12'de `pin_block_fmt3`
+  ve `rvn` vektörlerinin koddan türetildiği, bu yüzden hatayı hiç yakalayamadığı görüldü.
 
 ### 3. Format Contract Ekle
 `compliance/format_contracts.json` dosyasına regex ekle:
@@ -35,9 +51,22 @@ Her generator dosyasının başındaki docstring'e kaynak ekle:
 - Aynı vektörlerle checksum doğrulaması
 - Generated output format testi
 
-### 6. Python–Java Parity
-Her iki implementasyonun aynı formatta çıktı ürettiğini kontrol et.
-`compliance/format_contracts.json` her iki taraf için tek kaynak.
+### 6. Java / JMeter: Standarda Karşı, Python'a Karşı Değil
+Java kütüphanesi ve JMeter eklentisi CI'da `scripts/spec/SpecDump.java` ile örnek döker,
+`tests/spec/port_check.py` aynı kural kataloğuyla denetler. Python çıktısını "doğru" kabul eden
+parite testi kart ağı hatasını iki dile kopyalamıştı. `scripts/parity_check.py` yalnızca yapı
+(anahtar kümesi) karşılaştırır — geçerlilik kanıtı değildir.
+Yapılandırılmış değerler her dilde **JSON** döner (Java'da Python-repr `{'a': None}` yasak).
+
+### 7. Atlanan Test = Çalışmayan Test
+Doğrulama paketlerinde (`test_external_validators`, `test_known_vectors`, `test_spec_rules`)
+`importorskip` / `skip` kullanılmaz. CI `MOCKJUTSU_FAIL_ON_SKIP=1` ile koşar; tek bir skip build'i
+kırar. (NINO, SNILS, KPP testleri aylarca her koşuda atlanmış ama "doğrulandı" sayılmıştı.)
+
+### 8. Bilinen Açıklar Görünür Kalır
+Kaynak bulunamayan ya da karar bekleyen kural ihlalleri `tests/spec/known_gaps.py` içinde gerekçeyle
+listelenir. Düzeltilen açık listeden çıkarılmazsa `test_known_gaps_are_still_real` CI'ı kırar.
+README'de bir tipe "doğrulandı" demek için kural kataloğunun tamamını geçmesi gerekir.
 
 ## Algoritma Hata Kaçırma Kısıtlamaları
 

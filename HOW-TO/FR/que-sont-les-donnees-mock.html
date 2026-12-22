@@ -121,7 +121,7 @@ jutsu.generate('siret')</pre></div>
 <details class="wim-faq-item"><summary class="wim-faq-q">Quelle est la différence entre les données mock et les données réelles ?</summary><p class="wim-faq-a">Les données mock sont des données synthétiques n'appartenant à aucun utilisateur réel, générées uniquement à des fins de test. Les données réelles comportent des risques RGPD/PCI DSS; les données mock non. Mock Jutsu génère des données valides en format et somme de contrôle sans correspondre à des personnes réelles.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">En quoi Mock Jutsu diffère-t-il de Faker ?</summary><p class="wim-faq-a">Faker génère du texte d'apparence aléatoire; Mock Jutsu utilise de vrais algorithmes comme IBAN (MOD-97) et Luhn (numéros de carte) pour produire des données valides en format et somme de contrôle. Les données de test passent ainsi la validation dans des scénarios d'intégration réels.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Comment l'utiliser avec JMeter ?</summary><p class="wim-faq-a">Installez le plugin 'Mock Jutsu Functions' via le JMeter Plugins Manager. Ajoutez ensuite un Sampler JSR223 dans votre Thread Group et utilisez des fonctions comme tckn(), iban() ou cardnum().</p></details>
-<details class="wim-faq-item"><summary class="wim-faq-q">Que signifie zéro-dépendance ?</summary><p class="wim-faq-a">Mock Jutsu ne nécessite aucune bibliothèque tierce. Tous les algorithmes sont implémentés en Python pur, minimisant les risques de vulnérabilités et garantissant une installation sans problème.</p></details>
+<details class="wim-faq-item"><summary class="wim-faq-q">Quelles sont les dépendances ?</summary><p class="wim-faq-a">Tous les algorithmes n'utilisent que la bibliothèque standard de Python. La ligne de commande a besoin de trois petits paquets (click, rich, pyfiglet) ; l'API REST est un extra optionnel 'server'. La bibliothèque Java n'a aucune dépendance.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Les données générées peuvent-elles appartenir à une vraie personne ?</summary><p class="wim-faq-a">Non. Mock Jutsu génère uniquement des données synthétiques algorithmiquement valides. Les IBAN ou numéros de carte générés n'appartiennent à aucune personne réelle, mais se comportent comme de vraies données lors des tests de validation de format.</p></details>
 </div>
 <script type="application/ld+json">
@@ -155,10 +155,10 @@ jutsu.generate('siret')</pre></div>
     },
     {
       "@type": "Question",
-      "name": "Que signifie zéro-dépendance ?",
+      "name": "Quelles sont les dépendances ?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Mock Jutsu ne nécessite aucune bibliothèque tierce. Tous les algorithmes sont implémentés en Python pur, minimisant les risques de vulnérabilités et garantissant une installation sans problème."
+        "text": "Tous les algorithmes n'utilisent que la bibliothèque standard de Python. La ligne de commande a besoin de trois petits paquets (click, rich, pyfiglet) ; l'API REST est un extra optionnel 'server'. La bibliothèque Java n'a aucune dépendance."
       }
     },
     {

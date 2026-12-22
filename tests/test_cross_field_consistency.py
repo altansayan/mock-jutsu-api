@@ -244,3 +244,78 @@ class TestEmvQrConsistency:
                 assert m and m.group(1) == expected_cc, (
                     f"{qr_type}[{locale}]: country_code mismatch, got {m.group(1) if m else None}"
                 )
+
+
+# ── IDs that encode personal or company data ─────────────────────────────────
+
+class TestEncodedFieldsAgree:
+
+    def test_fr_nir_encodes_gender_and_birthdate(self):
+        for _ in range(300):
+            p = jutsu.profile("FR")
+            nir, (y, m, _d) = p["nationalid"], p["birthdate"].split("-")
+            assert (nir[0], nir[1:3], nir[3:5]) == ("1" if p["gender"] == "M" else "2", y[2:], m)
+            assert int(nir[13:]) == 97 - int(nir[:13]) % 97
+
+    def test_ru_passport_not_printed_before_age_14(self):
+        for _ in range(300):
+            p = jutsu.profile("RU")
+            yy = int(p["nationalid"][2:4])
+            printed = 1900 + yy if yy >= 97 else 2000 + yy
+            assert printed >= int(p["birthdate"][:4]) + 14
+
+    def test_fr_siret_starts_with_siren(self):
+        for _ in range(100):
+            c = jutsu.company("FR")
+            assert len(c["employer_id"]) == 14 and c["employer_id"].startswith(c["tax_id"])
+
+    def test_tr_mersis_contains_vkn(self):
+        for _ in range(100):
+            c = jutsu.company("TR")
+            assert c["employer_id"].startswith(c["tax_id"])
+
+    def test_ru_ogrn_and_inn_name_the_same_region(self):
+        for _ in range(100):
+            c = jutsu.company("RU")
+            assert c["employer_id"][3:5] == c["tax_id"][:2]
+
+    @pytest.mark.parametrize("locale", ["TR", "DE", "FR", "UK"])
+    def test_bic_and_iban_belong_to_the_same_bank(self, locale):
+        registry = pytest.importorskip("schwifty").registry.get("bank")
+        cc = {"UK": "GB"}.get(locale, locale)
+        size = {"TR": 5, "DE": 8, "FR": 5, "UK": 4}[locale]
+        known = {(b["bank_code"], b["bic"][:8]) for b in registry if b["country_code"] == cc}
+        for _ in range(100):
+            c = jutsu.company(locale)
+            assert (c["iban"][4:4 + size], c["bic"][:8]) in known, c
+
+
+class TestExportTypes:
+
+    def test_nested_values_are_json(self):
+        rec = [{"a": {"k": [1, "x"]}, "b": True, "c": None, "d": 1.5}]
+        assert jutsu.export({}, format="csv", records=rec).split("\n")[1] == '"{""k"": [1, ""x""]}",true,,1.5'
+        assert """('{"k": [1, "x"]}', TRUE, NULL, 1.5)""" in jutsu.export({}, format="sql", records=rec)
+
+    def test_type_name_starting_with_digit_is_a_delimited_identifier(self):
+        assert jutsu.export({"3ds_eci": "3ds_eci"}, count=1, format="sql").startswith('INSERT INTO records ("3ds_eci")')
+
+    def test_excel_safe_neutralises_formulas(self):
+        rec = [{"a": "=1+1", "b": "+90555", "c": -5, "d": "ok"}]
+        assert jutsu.export({}, format="csv", records=rec).split("\n")[1] == "=1+1,+90555,-5,ok"
+        assert jutsu.export({}, format="csv", records=rec, excel_safe=True).split("\n")[1] == "'=1+1,'+90555,-5,ok"
+
+
+class TestUniqueness:
+
+    @pytest.mark.parametrize("data_type", ["username", "handle", "email", "policy_number", "claim_number"])
+    def test_key_like_types_rarely_repeat(self, data_type):
+        values = jutsu.bulk(data_type, count=20000)
+        assert len(set(values)) >= 19900
+
+    def test_no_generator_uses_a_domain_outside_the_reserved_ones(self):
+        import re
+        for t in ("webauthn_credential", "fido2_assertion", "x509_cert", "jwt", "ndef_uri", "email"):
+            for v in jutsu.bulk(t, count=50):
+                for host in re.findall(r"(?:CN=|@|https?://)((?:[a-z0-9-]+\.)+[a-z]{2,})", str(v)):
+                    assert host.endswith(("example.com", "example.net", "example.org", "localhost")), v

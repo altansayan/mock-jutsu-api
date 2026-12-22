@@ -252,7 +252,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-pt_cc')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-pt_cc"><code class="jm">${__mockjutsu_intl_ids(pt_cc)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intl_ids</code><code class="c"># Parameter 1: pt_cc</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intl_ids(pt_cc,mask)}</code></div>
+  <div class="term-body" id="term-jm-pt_cc"><code class="jm">${__mockjutsu_intlids(pt_cc)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intlids</code><code class="c"># Parameter 1: pt_cc</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intlids(pt_cc,mask)}</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -260,7 +260,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-pt_cc')">copy</button>
   </div>
-  <div class="term-body" id="term-api-pt_cc"><code class="p">GET /generate/pt_cc</code><code class="c"># → {"type":"pt_cc","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/pt_cc?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["pt_cc"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/pt_cc?mask=true</code><code class="p">GET /bulk/pt_cc?count=5&mask=true</code></div>
+  <div class="term-body" id="term-api-pt_cc"><code class="p">GET /generate/pt_cc</code><code class="c"># → {"type":"pt_cc","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/pt_cc?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["pt_cc"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/pt_cc?mask=true</code><code class="p">GET /bulk/pt_cc?count=5&mask=true</code></div>
 </div>
   </div>
 

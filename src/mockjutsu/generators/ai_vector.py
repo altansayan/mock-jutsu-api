@@ -10,6 +10,7 @@ Supported types:
   ai_sparse_vector — sparse {indices, values} for hybrid search (Pinecone / Qdrant)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import math
 import random
@@ -59,4 +60,4 @@ class AiVectorGenerator:
                 dims=int(kwargs.get('dims', 10000)),
                 nnz=int(kwargs.get('nnz', 128)),
             )
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

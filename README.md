@@ -8,11 +8,11 @@
 **Stop mocking with random strings. Start generating valid test data.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/altansayan/mock-jutsu-api/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/altansayan/mock-jutsu-api/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-5998%20passed-22c55e?style=for-the-badge&logo=pytest)](./tests)
-[![Python](https://img.shields.io/badge/python-3.9%2B-3b82f6?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Tests](https://img.shields.io/badge/tests-9892%20passed-22c55e?style=for-the-badge&logo=pytest)](./tests)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3b82f6?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Data Types](https://img.shields.io/badge/Data%20Types-390-a855f7?style=for-the-badge)](https://altansayan.github.io/mock-jutsu-api/)
 [![Locales](https://img.shields.io/badge/Locales-6-ec4899?style=for-the-badge)](#-6-locales-100-real-algorithms)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-ff69b4?style=for-the-badge)](#-features-that-will-blow-your-mind)
+[![Algorithms: stdlib only](https://img.shields.io/badge/Algorithms-stdlib%20only-ff69b4?style=for-the-badge)](#-features-that-will-blow-your-mind)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](./LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/mockjutsu?style=for-the-badge&logo=pypi&logoColor=white&color=006DAD)](https://pypi.org/project/mockjutsu/)
 [![Docker Hub](https://img.shields.io/badge/Docker%20Hub-altansezerayan%2Fmock--jutsu-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/r/altansezerayan/mock-jutsu)
@@ -42,7 +42,7 @@ QA engineers, Data Scientists, and Fintech developers are tired of test data fai
 
 ### 🔥 Features That Will Blow Your Mind
 - **Zero External Dependencies**: The core data engine uses pure Python standard library for maximum speed, security, and zero bloat.
-- **5998 Automated Tests**: We don't guess. We verify. Every single format and locale is rigorously tested against real-world algorithmic specifications.
+- **9892 Automated Tests**: We don't guess. We verify. Every single format and locale is rigorously tested against real-world algorithmic specifications.
 - **Multi-Interface**: Use it as a rich Python SDK, a blazing-fast CLI, or a FastAPI REST endpoint.
 - **Export Anywhere**: Directly export structured records as JSON, CSV, or SQL `INSERT` statements with thousands of rows in milliseconds.
 - **Context-Aware Profiles**: Generate a person, and their email, phone, national ID, and IBAN will inherently match their locale and name.
@@ -89,7 +89,7 @@ Traditional mockers produce values that merely look correct; Mock Jutsu generate
 
 ### 🐍 Python Package
 
-Requires **Python 3.9+**.
+Requires **Python 3.10+**.
 
 ```bash
 # Standard Installation
@@ -115,12 +115,12 @@ Mock Jutsu is also available as a **zero-dependency Java library** — the same 
 <dependency>
   <groupId>io.github.altansayan</groupId>
   <artifactId>mockjutsu</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
 </dependency>
 ```
 ```groovy
 // Gradle
-implementation 'io.github.altansayan:mockjutsu:1.0.0'
+implementation 'io.github.altansayan:mockjutsu:1.1.0'
 ```
 ```java
 String tckn = MockJutsu.generate(DataType.TCKN, MockJutsuLocale.TR);
@@ -143,7 +143,7 @@ Mock Jutsu isn't just a set of custom functions — it's an **officially listed 
 ${__mockjutsu_identity(tckn|TR)}                  → 46396909916
 ${__mockjutsu_financial(iban|DE)}                 → DE89370400440532013000
 ${__mockjutsu_financial(cardnum:visa|TR|mask)}    → 4155 56** **** 3399
-${__mockjutsu_contact(email|US)}                  → john.doe@example.com
+${__mockjutsu_comm(email|US)}                  → john.doe@example.com
 ```
 
 → **[mock-jutsu-jmeter on GitHub](https://github.com/altansayan/mock-jutsu-jmeter)** · [Official Plugin Page](https://jmeter-plugins.org/?search=mock-jutsu) · [Download JAR v1.1.1](https://github.com/altansayan/mock-jutsu-jmeter/releases/tag/v1.1.1)
@@ -176,10 +176,12 @@ Once running:
 If you have the Python package installed, you can also spin up the API directly via CLI — no Docker needed.
 
 ```bash
-$ mockjutsu start-api --port 8000
+$ pip install "mockjutsu[server]"        # FastAPI + Granian
+$ mockjutsu start-api --port 8000        # listens on 127.0.0.1; --host 0.0.0.0 opens it to the network (no authentication!)
 ```
 ```http
 GET http://localhost:8000/generate/cardnum?network=visa
+GET http://localhost:8000/bulk/cardnum?network=visa&count=50&mask=true
 GET http://localhost:8000/profile?locale=DE&count=3
 
 # Interactive Swagger UI automatically available at http://localhost:8000/docs
@@ -283,6 +285,23 @@ $ mockjutsu template uuid fullname crypto_address --count 2 --locale US
 ]
 ```
 
+### Invalid input fails loudly
+
+Mock Jutsu never silently substitutes a default. An unknown type, an unsupported
+locale, a misspelled parameter or a value outside the allowed set raises an
+exception (`mockjutsu.errors.MockJutsuError`, a `ValueError`) whose message lists
+what *is* allowed:
+
+```python
+jutsu.generate('cardnum', network='mastercard')   # ✅ aliases: mc, MasterCard, ...
+jutsu.generate('cardnum', network='xyz')          # ❌ InvalidParameterError: Unknown card network 'xyz'. Allowed: ...
+jutsu.generate('tckn', locale='ZZ')               # ❌ InvalidParameterError: Unsupported locale 'ZZ'
+jutsu.generate('cardnum', netwrok='amex')         # ❌ InvalidParameterError: Parameter 'netwrok' is not supported for 'cardnum'
+```
+
+The CLI prints `Error: ...` and exits with code 1; the REST API answers
+`404` (unknown type) or `422` (invalid parameter) with `{"status": "error", "error": "..."}`.
+
 ---
 
 ## 🌍 6 Locales. 100% Real Algorithms.
@@ -371,7 +390,7 @@ Generated data is **entirely mock and for development/testing environments only.
 
 ## 🔗 Related
 
-- **Java Library**: [mock-jutsu-java](https://github.com/altansayan/mock-jutsu-java) — Maven Central: `io.github.altansayan:mockjutsu:1.0.0`
+- **Java Library**: [mock-jutsu-java](https://github.com/altansayan/mock-jutsu-java) — Maven Central: `io.github.altansayan:mockjutsu:1.1.0`
 - **JMeter Plugin**: [mock-jutsu-jmeter](https://github.com/altansayan/mock-jutsu-jmeter) — [Official Plugin Page](https://jmeter-plugins.org/?search=mock-jutsu)
 - **PyPI**: [mockjutsu](https://pypi.org/project/mockjutsu/)
 - **Docker Hub**: [altansezerayan/mock-jutsu](https://hub.docker.com/r/altansezerayan/mock-jutsu)

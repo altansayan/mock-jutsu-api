@@ -19,6 +19,14 @@ from mockjutsu.cli import main, _REFERENCE
 # Helper — shared validation algorithms
 # ---------------------------------------------------------------------------
 
+
+def _usps_pub199_valid(val: str) -> bool:
+    """USPS Publication 199 v29 §4.6 MOD 10 (independent oracle — NOT Luhn).
+    From the right: positions 2,4,6… ×3, positions 3,5,7… ×1; check = position 1."""
+    rev = val[:-1][::-1]
+    total = 3 * sum(int(d) for d in rev[0::2]) + sum(int(d) for d in rev[1::2])
+    return (10 - total % 10) % 10 == int(val[-1])
+
 def _luhn_valid(s: str) -> bool:
     """Standard Luhn check for a full number string (last digit is check digit)."""
     digits = [int(c) for c in s]
@@ -270,7 +278,8 @@ class TestGenerateIdentity:
 
     def test_rvn_format(self, runner):
         val = _gen(runner, 'rvn')
-        assert re.match(r'^\d{2} \d{6} [A-Z] \d{4}$', val), f"RVN format: {val}"
+        # 12 chars: BB TTMMJJ A SS P (de.wikipedia Versicherungsnummer)
+        assert re.match(r'^\d{2} \d{6} [A-Z] \d{3}$', val), f"RVN format: {val}"
 
     def test_siren_9digits(self, runner):
         val = _gen(runner, 'siren')
@@ -396,7 +405,7 @@ class TestGenerateDocumentDemographic:
     @pytest.mark.parametrize("locale,pattern", [
         ("TR", r'^[A-Z]{2}\d{6}$'),
         ("US", r'^[A-Z]\d{7}$'),
-        ("UK", r'^[A-Z]{5}\d{6}[05][A-Z]\d{3}[A-Z0-9]$'),
+        ("UK", r'^[A-Z9]{5}\d{6}[A-Z9]{2}\d[A-Z]{2}$'),
         ("DE", r'^(B|BY|BW|HH|HB|HE|MV|NI|NW|RP|SL|SN|ST|SH|TH)[A-Z]\d{4,7}$'),
         ("FR", r'^\d{12}$'),
         ("RU", r'^[ABCEHKMOPTXY]{2}\d{6}$'),
@@ -448,7 +457,8 @@ class TestGenerateFinancial:
     def test_cardnum_mc_prefix_51_55(self, runner):
         for _ in range(5):
             val = _gen(runner, 'cardnum', '--network', 'mc')
-            assert val[:2] in ('51', '52', '53', '54', '55'), f"MC prefix wrong: {val}"
+            assert val[:2] in ('51', '52', '53', '54', '55') or 2221 <= int(val[:4]) <= 2720, \
+                f"MC prefix wrong (51-55 or 2221-2720): {val}"
 
     def test_cardnum_amex_prefix(self, runner):
         for _ in range(5):
@@ -457,7 +467,7 @@ class TestGenerateFinancial:
 
     def test_cardnetwork_valid(self, runner):
         val = _gen(runner, 'cardnetwork')
-        networks = {'VISA','MC','AMEX','TROY','JCB','DISCOVER','UNIONPAY','MIR','MAESTRO'}
+        networks = {'VISA','MASTERCARD','AMEX','DINERS','TROY','JCB','DISCOVER','UNIONPAY','MIR','MAESTRO','RUPAY'}
         assert val.upper() in networks, f"unknown cardnetwork: {val}"
 
     def test_cardtype(self, runner):
@@ -570,11 +580,11 @@ class TestGenerateContact:
     def test_email_format(self, runner):
         val = _gen(runner, 'email', '--locale', 'TR')
         assert '@' in val and '.' in val.split('@')[1]
-        assert 'testposta' in val or 'mock-mail' in val or 'ornek' in val or 'deneme' in val
+        assert val.endswith(('@posta.example.com', '@eposta.example.net', '@ornek.example.org'))
 
     def test_email_us_domain(self, runner):
         val = _gen(runner, 'email', '--locale', 'US')
-        assert val.endswith(('.us', '.net', '.org', '.io'))
+        assert val.endswith(('.example.com', '.example.net', '.example.org'))
 
     def test_address_city_tr(self, runner):
         TR_CITIES = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya',
@@ -1303,7 +1313,7 @@ class TestGenerateEcommerce:
         val = _gen(runner, 'tracking_number', '--carrier', 'usps')
         assert re.match(r'^\d{22}$', val)
         assert val[:2] in ('92', '94', '70', '93', '95'), f"USPS prefix: {val}"
-        assert _luhn_valid(val), f"USPS Luhn failed: {val}"
+        assert _usps_pub199_valid(val), f"USPS Pub 199 check digit failed: {val}"
 
     def test_tracking_ups_format(self, runner):
         val = _gen(runner, 'tracking_number', '--carrier', 'ups')
@@ -1429,13 +1439,13 @@ class TestGenerateEdgeCases:
 
     def test_no_args_shows_error(self, runner):
         r = runner.invoke(main, ['generate'])
-        assert r.exit_code == 0
+        assert r.exit_code == 2
         assert 'Error' in r.output or 'error' in r.output.lower()
 
     def test_invalid_type_shows_error(self, runner):
         r = runner.invoke(main, ['generate', 'xyzzy_nonexistent_type'])
-        assert r.exit_code == 0
-        assert 'ERROR' in r.output
+        assert r.exit_code == 1
+        assert 'Unknown data type' in r.output
 
 
 # ===========================================================================
@@ -1803,7 +1813,7 @@ class TestGenerateContactExtra:
         val = _gen(runner, 'email', '--locale', 'UK')
         assert '@' in val
         domain = val.split('@')[1]
-        assert domain.endswith(('.co.uk', '.org.uk', '.me.uk', '.uk', '.com')), \
+        assert domain.endswith(('.example.com', '.example.net', '.example.org')), \
             f"UK email domain: {val}"
 
     def test_email_de_domain(self, runner):
@@ -2112,7 +2122,7 @@ class TestGenerateEcommerceExtra:
     def test_tracking_usps_luhn_repeated(self, runner):
         for _ in range(5):
             val = _gen(runner, 'tracking_number', '--carrier', 'usps')
-            assert _luhn_valid(val), f"USPS Luhn: {val}"
+            assert _usps_pub199_valid(val), f"USPS Pub 199: {val}"
 
     def test_tracking_fedex_repeated(self, runner):
         for _ in range(5):
@@ -2690,13 +2700,15 @@ _FLAG_DEFAULTS: dict[str, str] = {
     '--nnz':       '8',
     '--secret':    'ninja',
     '--payload':   'mock',
-    '--format':    'json',
+    '--format':    'hex',
     '--count':     '3',
     '--table':     'mock_data',
     '--start':     '2020-01-01',
     '--end':       '2023-12-31',
     '--pair':      'EUR/USD',
-    '--bin8':      None,   # is_flag — no value, append flag only
+    '--bin8':      None,
+    '--description': None,   # flags without a value
+    '--strict':    None,
 }
 
 
@@ -2749,7 +2761,7 @@ def test_every_reference_type_is_cli_invocable(data_type, args):
     assert not out.startswith('ERROR'), (
         f"Type '{data_type}' returned ERROR via CLI:\n{out}"
     )
-    # Note: patronymic legitimately returns empty string for non-RU locales — no len() check
+    assert out, f"Type '{data_type}' returned an empty value"
 
 
 class TestRegexStringCLI:

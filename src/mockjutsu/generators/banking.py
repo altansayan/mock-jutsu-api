@@ -3,11 +3,12 @@ mock-jutsu — Banking Generator (BIC/SWIFT, Routing, Sort Code, BIK, Transactio
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import string
 import secrets
 from datetime import datetime, timezone, timedelta
-from mockjutsu.algorithms import iban_check_digits, aba_routing_check_digit
+from mockjutsu.algorithms import aba_routing_check_digit, random_iban
 
 # Public BIC/SWIFT codes — published by SWIFT (swift.com) and individual banks
 BIC_CODES = {
@@ -17,6 +18,15 @@ BIC_CODES = {
     "DE": ["DEUTDEDB", "COBADEFF", "HYVEDEMM", "GENODEFF", "BELADEBE", "INGDDEFF", "DRESDEFF"],
     "FR": ["BNPAFRPP", "SOGEFRPP", "AGRIFRPP", "CRLYFRPP", "CMCIFRPP", "CCFRFRPP", "BNPAFRPPPAC"],
     "RU": ["SABRRUMM", "VTBRRUMM", "ALFARUMM", "RZBSRUMM", "GAZPRUMM", "TICSRUMM", "RAIFRU8T"],
+}
+
+# BIC → national bank code at the start of the IBAN (schwifty bank registry). UK IBANs carry the
+# first four BIC letters instead, so no table is needed there.
+BIC_BANK_CODES = {
+    "TR": {"TCZBTR2A": "00010", "ISBKTRIS": "00064", "AKBKTRIS": "00046", "TVBATR2A": "00015",
+           "DENITRIS": "00134", "TEBUTRIS": "00032"},
+    "DE": {"BELADEBE": "10050000", "INGDDEFF": "50010517", "COBADEFF": "10040010"},
+    "FR": {"BNPAFRPP": "30004", "SOGEFRPP": "30003", "CRLYFRPP": "30002", "CCFRFRPP": "30056"},
 }
 
 # Fictional bank names (locale-aware legal entity names)
@@ -80,6 +90,7 @@ IBAN_FORMATS = {
     "UK": {"prefix": "GB", "len": 22},
     "DE": {"prefix": "DE", "len": 22},
     "FR": {"prefix": "FR", "len": 27},
+    "RU": {"prefix": "RU", "len": 33},   # RU is in the SWIFT IBAN registry (9!n5!n15!c)
 }
 
 CURRENCIES = {
@@ -130,10 +141,17 @@ class BankingGenerator:
     @staticmethod
     def _generate_iban(locale):
         fmt = IBAN_FORMATS.get(locale, IBAN_FORMATS["TR"])
-        body_len = fmt["len"] - len(fmt["prefix"]) - 2
-        body = "".join(str(random.randrange(10)) for _ in range(body_len))
-        check = iban_check_digits(fmt["prefix"], body)
-        return f"{fmt['prefix']}{check}{body}"
+        return random_iban(fmt["prefix"])
+
+    @staticmethod
+    def generate_bic_iban(locale="TR"):
+        """(BIC, IBAN) of the same bank; only the country matches where no bank code is known (RU)."""
+        l = locale.upper()
+        if l == "UK":
+            bic = random.choice(BIC_CODES[l])
+            return bic, random_iban("GB", bic[:4])
+        bic, code = random.choice(list(BIC_BANK_CODES[l].items()))
+        return bic, random_iban(l, code)
 
     @staticmethod
     def generate_swift(locale="TR"):
@@ -330,4 +348,4 @@ class BankingGenerator:
             return self.generate_check_number_masked()
         if dt == "payment_reference_masked":
             return self.generate_payment_reference_masked()
-        return None
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

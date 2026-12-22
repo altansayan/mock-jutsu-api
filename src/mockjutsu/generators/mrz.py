@@ -14,6 +14,7 @@ Check digit algorithm (ICAO 9303 Section 4.9):
 Zero external dependencies: json, random (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import json
 import random
 
@@ -267,4 +268,4 @@ class MrzGenerator:
             return generate_mrz_td3(locale)
         if data_type == 'mrz_td1':
             return generate_mrz_td1(locale)
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

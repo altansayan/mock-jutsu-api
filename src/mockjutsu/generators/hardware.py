@@ -4,6 +4,7 @@ Standards: ISO/IEC 7813 (Magnetic Stripe), ISO 9564-1:2011 (PIN Block), EMV v4.3
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 from datetime import datetime
 
@@ -102,14 +103,16 @@ class HardwareGenerator:
 
     def generate_pin_block_fmt3(self) -> str:
         """ISO 9564-1 Format 3 PIN block — 16 hex nibbles.
-        Same as Format 0 but format nibble = 3 and fill = random decimal digits 0-9.
+        Same as Format 0 but format nibble = 3 and each fill nibble is a RANDOM value
+        from 0xA to 0xF (ISO 9564-1 §9.3.4; IBM "ISO Format 3": pad value X'A'–X'F').
+        A fill of 0–9 would make the PIN length ambiguous — that is why the standard uses A–F.
 
         MOCK LIMITATION: plaintext pre-XOR block. Same constraints as generate_pin_block().
         """
         pin_len = random.randint(4, 6)
         pin_digits = [random.randint(0, 9) for _ in range(pin_len)]
         fill_count = 14 - pin_len
-        fill_digits = [random.randint(0, 9) for _ in range(fill_count)]
+        fill_digits = [random.randint(0xA, 0xF) for _ in range(fill_count)]
         nibbles = [3, pin_len] + pin_digits + fill_digits
         return "".join(f"{n:X}" for n in nibbles)
 
@@ -123,4 +126,4 @@ class HardwareGenerator:
         if dt == 'pin_block':      return self.generate_pin_block()
         if dt == 'pin_block_fmt3': return self.generate_pin_block_fmt3()
 
-        return "HARDWARE_DATA"
+        raise UnknownDataTypeError(f"Unknown hardware type '{dt}'")

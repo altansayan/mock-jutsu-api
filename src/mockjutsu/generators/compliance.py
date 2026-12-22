@@ -3,6 +3,7 @@ mock-jutsu — Compliance / KYC / AML Generator
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import random
 import uuid
 from datetime import datetime
@@ -25,12 +26,12 @@ class ComplianceGenerator:
 
         if dt == 'policy_number':
             date_part = datetime.now().strftime('%Y%m%d')
-            seq = random.randint(10000, 99999)
+            seq = random.randint(10000000, 99999999)
             return f"POL-{date_part}-{seq}"
 
         if dt == 'claim_number':
             date_part = datetime.now().strftime('%Y%m%d')
-            seq = random.randint(10000, 99999)
+            seq = random.randint(10000000, 99999999)
             return f"CLM-{date_part}-{seq}"
 
         if dt == 'pep_status':
@@ -109,4 +110,4 @@ class ComplianceGenerator:
             last8 = full.replace('-', '')[-8:]
             return f"****-****-****-****-{last8}"
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")

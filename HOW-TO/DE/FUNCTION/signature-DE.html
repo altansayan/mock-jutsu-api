@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">CLI-Verwendung</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-signature')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-signature"><code class="p">mockjutsu generate signature</code><code class="p">mockjutsu bulk signature --count 10</code><code class="o">mockjutsu export signature --count 10 --format json</code><code class="o">mockjutsu export signature --count 10 --format csv</code><code class="o">mockjutsu export signature --count 10 --format sql</code><code class="p">mockjutsu generate signature --secret string</code></div>
+  <div class="term-body" id="term-cli-signature"><code class="p">mockjutsu generate signature</code><code class="p">mockjutsu bulk signature --count 10</code><code class="o">mockjutsu export signature --count 10 --format json</code><code class="o">mockjutsu export signature --count 10 --format csv</code><code class="o">mockjutsu export signature --count 10 --format sql</code><code class="p">mockjutsu generate signature --secret my-test-key</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-signature')">copy</button>
   </div>
-  <div class="term-body" id="term-py-signature"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('signature')</code><code class="py">jutsu.bulk('signature', count=10)</code><code class="c"></code><code class="py">jutsu.template(['signature'], count=5)</code><code class="c"></code><code class="c"># with --secret parameter</code><code class="py">jutsu.generate('signature', secret='string')</code></div>
+  <div class="term-body" id="term-py-signature"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('signature')</code><code class="py">jutsu.bulk('signature', count=10)</code><code class="c"></code><code class="py">jutsu.template(['signature'], count=5)</code><code class="c"></code><code class="c"># with --secret parameter</code><code class="py">jutsu.generate('signature', secret='my-test-key')</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-signature')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-signature"><code class="jm">${__mockjutsu_meta(signature)}</code><code class="jm">${__mockjutsu_meta(signature:secret|mock)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_meta</code><code class="c"># Parameter 1: signature  OR  signature:<qualifier></code><code class="c"># Qualifier values: secret|payload</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-signature"><code class="jm">${__mockjutsu_meta(signature)}</code><code class="jm">${__mockjutsu_meta(signature:secret..mock)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_meta</code><code class="c"># Parameter 1: signature  OR  signature:<qualifier></code><code class="c"># Qualifier values: secret..payload</code><code class="c"># Parameter 2: (not required for this function)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-signature')">copy</button>
   </div>
-  <div class="term-body" id="term-api-signature"><code class="p">GET /generate/signature</code><code class="c"># → {"type":"signature","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/signature?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["signature"],"count":1}</code></div>
+  <div class="term-body" id="term-api-signature"><code class="p">GET /generate/signature</code><code class="c"># → {"type":"signature","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/signature?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["signature"],"count":1}</code></div>
 </div>
   </div>
 

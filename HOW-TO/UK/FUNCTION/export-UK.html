@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate export"
+          "text": "mockjutsu export fullname phone --format csv"
         }
       ]
     }
@@ -223,7 +223,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
 <p>Technically, the export utility employs a sophisticated mapping algorithm to ensure data integrity across different output schemas. It supports bulk transformations into JSON arrays, comma-separated values (CSV), or standard SQL INSERT statements, adhering strictly to industry-standard formatting. For instance, the CSV generation follows RFC 4180 guidelines to ensure compatibility with spreadsheet software and database loaders, while the SQL output is correctly escaped to prevent syntax errors during large-scale database seeding. This flexibility ensures that the mock data produced is immediately actionable, regardless of whether the destination is a NoSQL document store or a traditional relational database management system.</p>
 
-<p>Testing scenarios for the export function are extensive, ranging from initial database migrations to performance benchmarking in JMeter environments. Developers can invoke the command directly via the CLI for rapid prototyping or integrate the jutsu.generate('export') method into Python scripts for automated testing pipelines. In the context of performance testing, using the JMeter plugin allows teams to inject realistic test data into HTTP requests, simulating real-world user traffic with high fidelity. This capability is crucial for identifying bottlenecks in data processing layers before code reaches the production environment.</p>
+<p>Testing scenarios for the export function are extensive, ranging from initial database migrations to performance benchmarking in JMeter environments. Developers can invoke the command directly via the CLI for rapid prototyping or integrate the jutsu.export({'name': 'fullname'}) method into Python scripts for automated testing pipelines. In the context of performance testing, using the JMeter plugin allows teams to inject realistic test data into HTTP requests, simulating real-world user traffic with high fidelity. This capability is crucial for identifying bottlenecks in data processing layers before code reaches the production environment.</p>
 
 <p>The primary benefit of using mock-jutsu for data exportation is the significant reduction in manual setup time. Instead of crafting bespoke scripts to generate related fields, developers can rely on a single command to produce cohesive records that maintain logical consistency. This streamlined approach not only accelerates the testing phase but also ensures that the test data remains clean, repeatable, and easily shareable across distributed teams. Ultimately, the export function empowers developers to focus on core logic by providing a reliable, automated solution for all their data synthesis requirements.</p></div>
 
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-export')">copy</button>
   </div>
-  <div class="term-body" id="term-py-export"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('export', locale='TR')</code><code class="py">jutsu.bulk('export', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['export'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('export', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-export"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.export({'name': 'fullname', 'mobile': 'phone'}, count=10, format='csv')</code><code class="py">jutsu.export({'name': 'fullname'}, count=10, format='sql', table='users')</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-export')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-export"><code class="jm">${__mockjutsu(export,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: export</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(export,DE)}</code></div>
+  <div class="term-body" id="term-jm-export"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-export')">copy</button>
   </div>
-  <div class="term-body" id="term-api-export"><code class="p">GET /generate/export?locale=TR</code><code class="c"># → {"type":"export","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/export?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["export"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-export"><code class="p">POST /export {"schema":{"name":"fullname","mobile":"phone"},"count":10,"format":"csv"}</code><code class="p">POST /export {"types":["fullname"],"count":10,"format":"sql","table":"users"}</code></div>
 </div>
   </div>
 

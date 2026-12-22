@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate template"
+          "text": "mockjutsu template fullname phone"
         }
       ]
     }
@@ -221,7 +221,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
   <div class="article"><p>The template function within the mock-jutsu library serves as a versatile blueprinting tool designed to generate complex, structured mock data for modern software development. By allowing users to combine multiple distinct data types—such as full names, identification numbers like TCKN, and formatted phone numbers—into a single coherent record, it effectively bridges the gap between simple random strings and realistic business entities. This capability is essential for developers who need to simulate real-world objects without the privacy risks associated with using production data in non-production environments.</p>
 
-<p>Flexibility is a core pillar of the mock-jutsu architecture, and the template command exemplifies this by supporting multiple output formats, including JSON, CSV, and SQL INSERT statements. Whether you are working within a Python script using the jutsu.generate('template') method, executing quick commands via the CLI, or integrating dynamic values into a JMeter performance test with the custom plugin syntax, the function ensures that your test data remains consistent across different platforms. This multi-format support allows engineering teams to seamlessly populate relational databases, feed NoSQL document stores, or generate realistic payload bodies for RESTful API testing.</p>
+<p>Flexibility is a core pillar of the mock-jutsu architecture, and the template command exemplifies this by supporting multiple output formats, including JSON, CSV, and SQL INSERT statements. Whether you are working within a Python script using the jutsu.template(['fullname', 'phone']) method, executing quick commands via the CLI, or integrating dynamic values into a JMeter performance test with the custom plugin syntax, the function ensures that your test data remains consistent across different platforms. This multi-format support allows engineering teams to seamlessly populate relational databases, feed NoSQL document stores, or generate realistic payload bodies for RESTful API testing.</p>
 
 <p>Under the hood, the template algorithm leverages a structured mapping system that organizes disparate data generators into a unified, schema-driven record. By following standardized data patterns and localization rules, mock-jutsu ensures that every generated record adheres to the specific formatting requirements of the target system. This level of precision is particularly beneficial in testing scenarios involving data migration, ETL pipeline validation, and microservices orchestration, where the structural integrity of the mock data can directly impact the success of complex integration tests and validation logic.</p>
 
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-template')">copy</button>
   </div>
-  <div class="term-body" id="term-py-template"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('template', locale='TR')</code><code class="py">jutsu.bulk('template', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['template'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('template', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-template"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.template(['fullname', 'tckn', 'phone'], count=5, locale='TR')</code><code class="py">jutsu.template({'name': 'fullname', 'mobile': 'phone'}, count=5)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-template')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-template"><code class="jm">${__mockjutsu(template,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: template</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(template,DE)}</code></div>
+  <div class="term-body" id="term-jm-template"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-template')">copy</button>
   </div>
-  <div class="term-body" id="term-api-template"><code class="p">GET /generate/template?locale=TR</code><code class="c"># → {"type":"template","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/template?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["template"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-template"><code class="p">POST /template {"types":["fullname","tckn","phone"],"count":5,"locale":"TR"}</code><code class="p">POST /template {"schema":{"name":"fullname","mobile":"phone"},"count":5}</code></div>
 </div>
   </div>
 

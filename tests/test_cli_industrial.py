@@ -39,8 +39,11 @@ def test_cli_generate_with_min_max(runner):
     val = int(result.output.strip())
     assert 20 <= val <= 25
 
-def test_cli_generate_with_amount_merchant(runner):
-    """Verify that --amount and --merchant flags work for QR codes (smoke test)."""
-    result = runner.invoke(main, ['generate', 'emv_qr_pos', '--amount', '100.50', '--merchant', 'TESTPAY'])
-    assert result.exit_code == 0
-    assert len(result.output.strip()) > 10
+def test_cli_rejects_flags_the_type_does_not_read(runner):
+    """emv_qr_pos does not read --amount; it must be rejected, not silently ignored.
+    (--merchant/--city were removed: no generator ever read them.)"""
+    result = runner.invoke(main, ['generate', 'emv_qr_pos', '--amount', '100.50'])
+    assert result.exit_code == 1
+    assert "not supported for 'emv_qr_pos'" in result.output
+    result = runner.invoke(main, ['generate', 'emv_qr_pos', '--merchant', 'TESTPAY'])
+    assert result.exit_code == 2   # click: no such option

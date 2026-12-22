@@ -3,12 +3,16 @@ mock-jutsu — Advanced Financial Generator (Global Formats)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+import math
 import random
 import secrets
 from datetime import datetime
+from decimal import Decimal
 from mockjutsu.generators.name_data import NAME_POOLS
 from mockjutsu.generators.banking import BankingGenerator
-from mockjutsu.algorithms import iban_check_digits, luhn_check_digit
+from mockjutsu.algorithms import luhn_check_digit, random_iban, to_ascii
+from mockjutsu.errors import InvalidParameterError
+from mockjutsu.params import resolve_range
 
 def _crc16_emvco(data: str) -> str:
     crc = 0xFFFF
@@ -22,17 +26,46 @@ def _crc16_emvco(data: str) -> str:
             crc &= 0xFFFF
     return f"{crc:04X}"
 
+# IIN ranges per ISO/IEC 7812 registry (see https://en.wikipedia.org/wiki/Payment_card_number).
+# Each range is (low, high, prefix_length); a range is picked uniformly, then a prefix inside it,
+# so small ranges (e.g. Mastercard 51-55) are not drowned out by large ones (2221-2720).
 CARD_NETWORKS = {
-    "visa":     {"prefixes": [["4"]], "length": 16},
-    "mc":       {"prefixes": [["5","1"],["5","2"],["5","3"],["5","4"],["5","5"]], "length": 16},
-    "amex":     {"prefixes": [["3","4"],["3","7"]], "length": 15},
-    "troy":     {"prefixes": [["9","7","9","2"]], "length": 16},
-    "jcb":      {"prefixes": [["3","5","2"],["3","5","8"]], "length": 16},
-    "discover": {"prefixes": [["6","0","1","1"],["6","5"]], "length": 16},
-    "unionpay": {"prefixes": [["6","2"]], "length": 16},
-    "mir":      {"prefixes": [["2","2","0","0"],["2","2","0","1"],["2","2","0","2"]], "length": 16},
-    "maestro":  {"prefixes": [["6","3","0","4"],["6","7","5","9"]], "length": 16},
+    "visa":       {"ranges": [(4, 4, 1)], "length": 16},
+    "mastercard": {"ranges": [(51, 55, 2), (2221, 2720, 4)], "length": 16},
+    "amex":       {"ranges": [(34, 34, 2), (37, 37, 2)], "length": 15},
+    "diners":     {"ranges": [(30, 30, 2), (36, 36, 2), (38, 39, 2)], "length": 14},
+    "discover":   {"ranges": [(6011, 6011, 4), (644, 649, 3), (65, 65, 2)], "length": 16},
+    "jcb":        {"ranges": [(3528, 3589, 4)], "length": 16},
+    "unionpay":   {"ranges": [(62, 62, 2)], "length": 16},
+    "maestro":    {"ranges": [(5018, 5018, 4), (5020, 5020, 4), (5038, 5038, 4), (5893, 5893, 4),
+                              (6304, 6304, 4), (6759, 6759, 4), (6761, 6763, 4)], "length": 16},
+    "mir":        {"ranges": [(2200, 2204, 4)], "length": 16},
+    "troy":       {"ranges": [(9792, 9792, 4)], "length": 16},
+    "rupay":      {"ranges": [(60, 60, 2), (65, 65, 2), (81, 82, 2), (508, 508, 3)], "length": 16},
 }
+
+# Accepted spellings → canonical network key (compared after normalise_network()).
+_CARD_NETWORK_ALIASES = {
+    "mc": "mastercard", "mastercard": "mastercard",
+    "amex": "amex", "americanexpress": "amex",
+    "diners": "diners", "dinersclub": "diners", "dinersclubinternational": "diners",
+    "unionpay": "unionpay", "chinaunionpay": "unionpay", "cup": "unionpay",
+    **{k: k for k in ("visa", "discover", "jcb", "maestro", "mir", "troy", "rupay")},
+}
+
+
+def normalise_network(network) -> str:
+    """Map any accepted spelling ('MasterCard', 'american express', 'mc') to a canonical key.
+
+    Raises InvalidParameterError for unknown networks — never falls back silently.
+    """
+    key = "".join(ch for ch in str(network).lower() if ch.isalnum())
+    if key not in _CARD_NETWORK_ALIASES:
+        raise InvalidParameterError(
+            f"Unknown card network {network!r}. Allowed: {', '.join(sorted(CARD_NETWORKS))} "
+            f"(aliases: {', '.join(sorted(k for k in _CARD_NETWORK_ALIASES if k not in CARD_NETWORKS))})"
+        )
+    return _CARD_NETWORK_ALIASES[key]
 
 ISSUERS = {
     "TR": ["Türkbank A.Ş.", "AnadoluFinans", "BosphorusBank", "GüvenFinans", "KırmızıBanka", "Boğaz Finans"],
@@ -74,27 +107,16 @@ class FinancialGenerator:
         return "".join(map(str, partial))
 
     def generate_card_number(self, network="visa"):
-        cfg = CARD_NETWORKS.get(network.lower(), CARD_NETWORKS["visa"])
-        prefix = [int(d) for d in random.choice(cfg["prefixes"])]
+        cfg = CARD_NETWORKS[normalise_network(network)]
+        lo, hi, width = random.choice(cfg["ranges"])
+        prefix = [int(d) for d in str(random.randint(lo, hi)).zfill(width)]
         return self._luhn_complete(prefix, cfg["length"])
-
-    _IBAN_ALNUM = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 
     def generate_bank_account(self, locale="TR"):
         l = locale.upper()
         fmt = BANK_FORMATS.get(l, BANK_FORMATS["TR"])
         if fmt["type"] == "IBAN":
-            body_parts = []
-            for kind, length in fmt.get("bban_fmt", [("digit", fmt["len"] - len(fmt["prefix"]) - 2)]):
-                if kind == "digit":
-                    body_parts.append("".join(str(random.randrange(10)) for _ in range(length)))
-                elif kind == "alpha":
-                    body_parts.append("".join(random.choice("ABCDEFGHIJKLMNOPQRSTUVWXYZ") for _ in range(length)))
-                else:
-                    body_parts.append("".join(random.choice(self._IBAN_ALNUM) for _ in range(length)))
-            body  = "".join(body_parts)
-            check = iban_check_digits(fmt["prefix"], body)
-            return f"{fmt['prefix']}{check}{body}"
+            return random_iban(fmt["prefix"])
         if fmt["type"] == "ROUTING":
             r = BankingGenerator.generate_routing_number()
             a = "".join(str(random.randrange(10)) for _ in range(12))
@@ -108,7 +130,7 @@ class FinancialGenerator:
     def generate(self, data_type, locale="TR", **kwargs):
         l = locale.upper()
         dt = data_type.lower()
-        network = str(kwargs.get('network', 'visa')).lower()
+        network = kwargs.get('network', 'visa')
 
         if dt == 'cardnum':
             return self.generate_card_number(network)
@@ -142,16 +164,21 @@ class FinancialGenerator:
             return f"{random.randrange(6) + yy}"
 
         if dt == 'expiry':
-            yy = datetime.now().year % 100
-            return f"{random.randrange(12) + 1:02d}/{random.randrange(6) + yy}"
+            # A live card: expiry month is strictly after the current month, at most 5 years out.
+            now = datetime.now()
+            m = now.year * 12 + (now.month - 1) + random.randint(1, 60)
+            return f"{m % 12 + 1:02d}/{(m // 12) % 100:02d}"
 
         if dt == 'issuer':
             return random.choice(ISSUERS.get(l, ISSUERS['TR']))
 
         if dt == 'balance':
-            mn = float(kwargs.get('min', 10))
-            mx = float(kwargs.get('max', 50000))
-            return f"{mn + (mx - mn) * random.randrange(10 ** 8) / 10 ** 8:.2f}"
+            mn, mx = resolve_range(kwargs.get('min'), kwargs.get('max'), 10, 50000)
+            # work in cents so rounding can never leave the requested range
+            lo, hi = math.ceil(Decimal(str(mn)) * 100), math.floor(Decimal(str(mx)) * 100)
+            if lo > hi:
+                raise InvalidParameterError(f"balance: no amount with 2 decimals between {mn} and {mx}")
+            return f"{Decimal(random.randint(lo, hi)) / 100:.2f}"
 
         if dt == 'credit_score':
             return random.randrange(551) + 300  # FICO: 300–850
@@ -263,12 +290,12 @@ class FinancialGenerator:
         return base64.b64encode(raw).decode('utf-8')
 
     def generate_3ds_eci(self, network="visa"):
-        net = network.lower()
-        if 'visa' in net or 'amex' in net or 'jcb' in net:
-            return random.choice(['05', '06', '07'])
-        if 'mc' in net or 'mastercard' in net:
+        # EMV 3-DS: Mastercard family uses 00/01/02; Visa, Amex, JCB, Discover/Diners,
+        # UnionPay and the domestic schemes use 05/06/07.
+        net = normalise_network(network)
+        if net in ('mastercard', 'maestro'):
             return random.choice(['02', '01', '00'])
-        return random.choice(['05', '02', '06', '01'])
+        return random.choice(['05', '06', '07'])
 
     _CURRENCY_CODES = {
         'TR': '949',
@@ -295,6 +322,23 @@ class FinancialGenerator:
         country_code = self._EMV_COUNTRY_CODE.get(loc, loc)
         return loc, currency, country_code
 
+    # EMVCo MPM v1.1 — mandatory data objects: 00, 01 (if static/dynamic), at least one
+    # Merchant Account Information template (02–51; templates 26–51 MUST contain sub-ID 00
+    # "Globally Unique Identifier"), 52 MCC, 53 currency, 58 country, 59 name, 60 city, 63 CRC.
+    _EMV_CITY = {'TR': 'ISTANBUL', 'DE': 'BERLIN', 'FR': 'PARIS', 'US': 'NEW YORK', 'UK': 'LONDON', 'RU': 'MOSCOW'}
+    _EMV_GUI = "com.example.mockjutsu"   # reverse-domain GUI (example.com is reserved, RFC 2606)
+
+    @staticmethod
+    def _tlv(tag: str, value: str) -> str:
+        return f"{tag}{len(value):02d}{value}"
+
+    def _emv_mai(self, account: str) -> str:
+        """Merchant Account Information template 26: 00 = GUI (mandatory), 01 = account/merchant id."""
+        return self._tlv("26", self._tlv("00", self._EMV_GUI) + self._tlv("01", account))
+
+    def _emv_city(self, loc: str) -> str:
+        return self._tlv("60", self._EMV_CITY.get(loc, 'ISTANBUL')[:15])
+
     def _generate_sepa_qr(self, locale: str) -> str:
         # SEPA QR (EPC QR Code Guideline v2.1) only valid for SEPA-zone IBANs
         sepa_loc = self._SEPA_LOCALE_FALLBACK.get(locale, 'DE')
@@ -306,15 +350,22 @@ class FinancialGenerator:
         bic_cc = {'DE': 'DE', 'FR': 'FR', 'UK': 'GB'}.get(sepa_loc, 'DE')
         bic = f"{''.join(random.choice('ABCDEFGHIJKLMNOPQRSTUVWXYZ') for _ in range(4))}{bic_cc}2X"
         amount = f"{random.randrange(10, 1000)}.{random.choice(['00', '50'])}"
-        reference = f"INV-{datetime.now().year}-{random.randrange(1000,9999)}"
 
-        return f"BCD\n002\n1\nSCT\n{bic}\n{name}\n{iban}\nEUR{amount}\n\n{reference}\n\n"
+        # EPC069-12 §3.2: line 10 = structured creditor reference (ISO 11649 'RF…' only),
+        # line 11 = unstructured remittance text. Exactly one of the two may be filled.
+        if random.random() < 0.5:
+            structured, text = BankingGenerator.generate_creditor_ref(), ""
+        else:
+            structured, text = "", f"INV-{datetime.now().year}-{random.randrange(1000, 9999)}"
+
+        return f"BCD\n002\n1\nSCT\n{bic}\n{name}\n{iban}\nEUR{amount}\n\n{structured}\n{text}\n"
 
     def _generate_emv_qr_p2p(self, locale: str) -> str:
         loc, currency, country_code = self._get_emv_locale_data(locale)
         names = NAME_POOLS.get(loc, NAME_POOLS['TR'])
         first_name = random.choice(names[random.choice(['male', 'female'])])
-        name = f"{first_name} {random.choice(names['last'])}"
+        # EMVCo MPM: Merchant Name (59) is "ans" (ASCII) and at most 25 characters.
+        name = to_ascii(f"{first_name} {random.choice(names['last'])}")[:25].strip()
         iban = self.generate_bank_account(loc)
         amount = f"{random.randrange(10, 5000)}.{random.choice(['00', '50'])}"
 
@@ -325,10 +376,9 @@ class FinancialGenerator:
         p58 = f"5802{country_code}"
         p59 = f"59{len(name):02d}{name}"
         
-        merch_info = f"01{len(iban):02d}{iban}"
-        p26 = f"26{len(merch_info):02d}{merch_info}"
-        
-        payload = f"{p00}{p01}{p26}{p53}{p54}{p58}{p59}6304"
+        p26 = self._emv_mai(iban)
+        p52 = "52044829"   # MCC 4829 — money transfer
+        payload = f"{p00}{p01}{p26}{p52}{p53}{p54}{p58}{p59}{self._emv_city(loc)}6304"
         crc = _crc16_emvco(payload)
         
         return payload + crc
@@ -353,7 +403,9 @@ class FinancialGenerator:
         tag62_val = f"{tag62_07}{tag62_08}"
         p62 = f"62{len(tag62_val):02d}{tag62_val}"
         
-        payload = f"{p00}{p01}{p53}{p58}{p59}{p62}6304"
+        p26 = self._emv_mai(tid)
+        p52 = "52046011"   # MCC 6011 — automated cash disbursement
+        payload = f"{p00}{p01}{p26}{p52}{p53}{p58}{p59}{self._emv_city(loc)}{p62}6304"
         crc = _crc16_emvco(payload)
         
         return payload + crc
@@ -376,17 +428,16 @@ class FinancialGenerator:
         
         names = NAME_POOLS.get(loc, NAME_POOLS['TR'])
         company_suffix = "A.S." if loc == 'TR' else ("GmbH" if loc == 'DE' else ("LLC" if loc == 'US' else "LTD"))
-        merch_name = f"{random.choice(names['last']).upper()} {company_suffix}"
+        merch_name = to_ascii(f"{random.choice(names['last']).upper()} {company_suffix}")[:25].strip()
         p59 = f"59{len(merch_name):02d}{merch_name}"
         
         cities = {'TR': 'ISTANBUL', 'DE': 'BERLIN', 'FR': 'PARIS', 'US': 'NEW YORK', 'UK': 'LONDON', 'RU': 'MOSCOW'}
-        city = cities.get(loc, 'CAPITAL')
+        city = cities.get(loc, 'CAPITAL')[:15]   # EMVCo MPM: Merchant City (60) ≤ 15
         p60 = f"60{len(city):02d}{city}"
         
         # tag 26 merchant identifier
         merch_id = f"{random.randrange(1000000000, 9999999999)}"
-        tag26_01 = f"01{len(merch_id):02d}{merch_id}"
-        p26 = f"26{len(tag26_01):02d}{tag26_01}"
+        p26 = self._emv_mai(merch_id)
         
         payload = f"{p00}{p01}{p26}{p52}{p53}{p54}{p58}{p59}{p60}6304"
         crc = _crc16_emvco(payload)

@@ -236,7 +236,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Использование CLI</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-ai_embedding')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-ai_embedding"><code class="p">mockjutsu generate ai_embedding</code><code class="p">mockjutsu bulk ai_embedding --count 10</code><code class="o">mockjutsu export ai_embedding --count 10 --format json</code><code class="o">mockjutsu export ai_embedding --count 10 --format csv</code><code class="o">mockjutsu export ai_embedding --count 10 --format sql</code><code class="p">mockjutsu generate ai_embedding --dims int</code></div>
+  <div class="term-body" id="term-cli-ai_embedding"><code class="p">mockjutsu generate ai_embedding</code><code class="p">mockjutsu bulk ai_embedding --count 10</code><code class="o">mockjutsu export ai_embedding --count 10 --format json</code><code class="o">mockjutsu export ai_embedding --count 10 --format csv</code><code class="o">mockjutsu export ai_embedding --count 10 --format sql</code><code class="p">mockjutsu generate ai_embedding --dims 8</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -244,7 +244,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-ai_embedding')">copy</button>
   </div>
-  <div class="term-body" id="term-py-ai_embedding"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('ai_embedding')</code><code class="py">jutsu.bulk('ai_embedding', count=10)</code><code class="c"></code><code class="py">jutsu.template(['ai_embedding'], count=5)</code><code class="c"></code><code class="c"># with --dims parameter</code><code class="py">jutsu.generate('ai_embedding', dims='int')</code></div>
+  <div class="term-body" id="term-py-ai_embedding"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('ai_embedding')</code><code class="py">jutsu.bulk('ai_embedding', count=10)</code><code class="c"></code><code class="py">jutsu.template(['ai_embedding'], count=5)</code><code class="c"></code><code class="c"># with --dims parameter</code><code class="py">jutsu.generate('ai_embedding', dims=8)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -260,7 +260,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-ai_embedding')">copy</button>
   </div>
-  <div class="term-body" id="term-api-ai_embedding"><code class="p">GET /generate/ai_embedding</code><code class="c"># → {"type":"ai_embedding","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/ai_embedding?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["ai_embedding"],"count":1}</code></div>
+  <div class="term-body" id="term-api-ai_embedding"><code class="p">GET /generate/ai_embedding</code><code class="c"># → {"type":"ai_embedding","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/ai_embedding?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["ai_embedding"],"count":1}</code></div>
 </div>
   </div>
 

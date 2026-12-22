@@ -9,6 +9,7 @@ import os
 import sys
 
 import click
+from mockjutsu import __version__
 from mockjutsu.core import jutsu
 
 
@@ -123,7 +124,7 @@ _REFERENCE = [
     ('firstname'      , 'Name'         , True , 'Emre'                  , 'generate firstname --locale TR', 'Random first name for the specified locale.', '--gender (male, female)'),
     ('lastname'       , 'Name'         , True , 'Yilmaz'                , 'generate lastname --locale TR' , 'Random last name for the specified locale.', '--gender (male, female)'),
     ('fullname'       , 'Name'         , True , 'Emre Kaya'             , 'generate fullname --locale TR' , 'Full name (First + Last) for the specified locale.', '--gender (male, female)'),
-    ('patronymic'     , 'Name'         , True , 'Ivanovich'             , 'generate patronymic --locale RU', 'Patronymic middle name (common in Russian locale).', '--gender (male, female)'),
+    ('patronymic'     , 'Name'         , True , 'Ivanovich'             , 'generate patronymic --locale RU', 'Patronymic middle name (Russian, whatever the locale).', '--gender (male, female)'),
     ('passport'       , 'Document'     , False, 'P1234567'              , 'generate passport'             , 'Generic passport number format.', '-'),
     ('license'        , 'Document'     , False, '654321'                , 'generate license'              , 'Generic driver license number format.', '-'),
     ('age'            , 'Demographic'  , False, '34'                    , 'generate age'                  , 'Random human age (typically 18-90).', '--min (int), --max (int)'),
@@ -240,8 +241,8 @@ _REFERENCE = [
     ('can_frame'       , 'Automotive'   , False, 'frame_type:standard | can_id:0x1A2 | dlc:4 | data_hex:DEADBEEF | crc15:12345 | socketcan:1A2#DEADBEEF', 'generate can_frame', 'Raw CAN Bus frame (ISO 11898-1): standard (11-bit) or extended (29-bit) ID, DLC 0-8, CRC-15 polynomial 0xC599 verified over SOF+ID+Control+Data. SocketCAN notation.', '-'),
     ('obd2_response'   , 'Automotive'   , False, 'ecu_id:7E8 | rpm:2500.0 | speed_kmh:80 | coolant:90C | dtcs:[] | pids:[{pid:0C,crc15:...}]', 'generate obd2_response', 'OBD-II live snapshot (SAE J1979 / ISO 15765-4): Mode 01 PIDs (RPM, Speed, Coolant, Throttle, Engine Load, Fuel Level). Each PID is a CAN frame (0x7E8) with verified CRC-15. Optional DTCs.', '-'),
     ('--E-Invoice--'   , ''             , False, ''                           , ''                              , '', ''),
-    ('ubl_invoice'     , 'EInvoice'     , False, 'invoice_id:INV-2026-00001 | uuid:UUID | currency:TRY | tax_rate:18 | net:1000.00 | gross:1180.00 | xml:<?xml...Invoice...', 'generate ubl_invoice', 'OASIS UBL 2.1 Invoice XML (Turkey GIB e-fatura): consistent amounts (net+tax=gross), 1-5 line items, INV-YYYY-NNNNN ID, uppercase UUID, TaxTotal, LegalMonetaryTotal.', '-'),
-    ('xmldsig'         , 'EInvoice'     , False, 'sig_id:Signature-A1B2C3D4 | digest_value:44-char-base64 | signature_value:344-char-base64 | xml:<ds:Signature...', 'generate xmldsig', 'W3C XML Digital Signature (XMLDSig) enveloped: RSA-SHA256 signature, SHA-256 digest, C14N canonicalization. DigestValue=44 chars (32 bytes), SignatureValue=344 chars (256 bytes).', '-'),
+    ('ubl_invoice'     , 'EInvoice'     , False, 'invoice_id:MJT2026000000001 | uuid:UUID | currency:TRY | tax_rate:20 | net:1000.00 | gross:1200.00 | xml:<?xml...Invoice...', 'generate ubl_invoice', 'Turkish e-fatura (UBL-TR 1.2, unsigned): SATIS, IADE, TEVKIFAT or ISTISNA with the elements the GIB schematron requires, 16-character invoice number, consistent amounts, 1-5 lines.', '-'),
+    ('xmldsig'         , 'EInvoice'     , False, 'sig_id:Signature-A1B2C3D4 | digest_value:44-char-base64 | signature_value:344-char-base64 | xml:<ds:Signature...', 'generate xmldsig', 'W3C XML Digital Signature (XMLDSig) enveloped: RSA-SHA256 signature, SHA-256 digest, C14N canonicalization. DigestValue=44 chars (32 bytes), SignatureValue=344 chars (256 bytes). Structure only: the digest and signature are random and do not verify.', '-'),
     ('--GameDev--'     , ''             , False, ''                           , ''                              , '', ''),
     ('quaternion'     , 'GameDev'      , False, '{"x":0.12345678,"y":0.45678901,"z":0.78901234,"w":0.34567890,"magnitude":1.0,"euler_degrees":{"pitch":12.3,"yaw":45.6,"roll":78.9}}', 'generate quaternion', 'L2-normalized unit quaternion (Gaussian sampling): sqrt(x²+y²+z²+w²)=1.0. Pre-computed Euler angles (ZYX, degrees). Unity/Unreal compatible.', '-'),
     ('navmesh_path'   , 'GameDev'      , False, '{"start":{"x":10.5,"y":0.0,"z":20.3},"end":{...},"waypoints":[...],"total_distance":87.3,"waypoint_count":8}', 'generate navmesh_path', 'A*-compatible NavMesh waypoint path: 3-15 waypoints, random heading ±60° turns, 5-25 unit steps, terrain height bounded ±5. start=waypoints[0], end=waypoints[-1].', '-'),
@@ -254,7 +255,7 @@ _REFERENCE = [
     ('--PenTest--'    , ''             , False, ''                           , ''                              , '', ''),
     ('jwt_attack'     , 'PenTest'      , False, '{"token":"eyJ...","attack_type":"none_alg","description":"..."}', 'generate jwt_attack', 'Crafted JWT attack payloads: none_alg (CVE bypass), expired, invalid_signature (bit-flip), alg_confusion (RS256/HS256), kid_injection (path/SQL), empty_password.', '-'),
     ('asn1_fuzz'      , 'PenTest'      , False, '{"hex":"3008...","fuzz_type":"truncated","length":10}', 'generate asn1_fuzz', 'ASN.1/DER malformed payloads: truncated, overflow_length (long-form 0x82), wrong_tag, nested_mismatch, zero_length, random_bytes.', '-'),
-    ('reverse_regex'   , 'Meta'         , False, 'A4F-2819'               , 'generate reverse_regex'         , 'Reverse regex engine: generates a string matching any regex pattern (use --pattern flag).', '--pattern ([A-Z]{3}\\d{4})'),
+    ('reverse_regex'   , 'Meta'         , False, 'A4F-2819'               , 'generate reverse_regex'         , 'Reverse regex engine: generates a string that fully matches the pattern (--pattern), including backreferences and lookarounds; an unsatisfiable pattern is an error.', '--pattern ([A-Z]{3}\\d{4})'),
     ('phone'          , 'Contact'      , True , '+905325551234'         , 'generate phone --locale TR'    , 'Full E.164 formatted telephone number.', '-'),
     ('phone_country'  , 'Contact'      , True , '+90'                   , 'generate phone_country --locale TR', 'International telephone country dial code.', '-'),
     ('phone_area'     , 'Contact'      , True , '532'                   , 'generate phone_area --locale TR', 'Localized telephone area/operator code.', '-'),
@@ -264,7 +265,7 @@ _REFERENCE = [
     ('address_full'   , 'Contact'      , True , 'Istanbul, Bagdat Cad.' , 'generate address_full --locale TR', 'Complete mailing address for the specified locale.', '-'),
     ('postalcode'     , 'Contact'      , True , '34500'                 , 'generate postalcode --locale TR', 'Locale-specific postal/zip code format.', '-'),
     ('plate'          , 'Contact'      , True , '34 ABC 123'            , 'generate plate --locale TR'    , 'Vehicle license plate format for the specified country.', '-'),
-    ('email'          , 'Contact'      , True , 'user42@gmail.com'      , 'generate email --locale TR'    , 'Randomized email address using common domains.', '-'),
+    ('email'          , 'Contact'      , True , 'user42@posta.example.com'    , 'generate email --locale TR'    , 'Email address on a reserved example.com/.net/.org domain (RFC 2606): never reaches a real mailbox.', '-'),
     ('swift'          , 'Banking'      , True , 'DEUTDEDB'              , 'generate swift --locale TR'    , 'ISO 9362 Business Identifier Code (BIC/SWIFT).', '-'),
     ('bic'            , 'Banking'      , True , 'DEUTDEDB'              , 'generate bic --locale TR'      , 'Alias for SWIFT/BIC code.', '-'),
     ('sort_code'      , 'Banking'      , False, '20-00-00'              , 'generate sort_code'            , 'UK 6-digit bank sort code format.', '-'),
@@ -280,7 +281,7 @@ _REFERENCE = [
     ('blood_type'     , 'Health'       , False, 'A+'                    , 'generate blood_type'           , 'Alias for blood type.', '-'),
     ('nhs_number'     , 'Health'       , False, '943 476 5919'          , 'generate nhs_number'           , 'UK National Health Service number with Modulo 11 check.', '-'),
     ('nhsnumber'      , 'Health'       , False, '943 476 5919'          , 'generate nhsnumber'            , 'Alias for NHS number.', '-'),
-    ('icd10'          , 'Health'       , False, 'J45.909'               , 'generate icd10'                , 'International Classification of Diseases 10th Revision (ICD-10) code.', '-'),
+    ('icd10'          , 'Health'       , False, 'J45.909'               , 'generate icd10'                , 'International Classification of Diseases 10th Revision (ICD-10) code.', '--description'),
     ('bmi'            , 'Health'       , False, '22.5'                  , 'generate bmi'                  , 'Body Mass Index (BMI) calculated value.', '-'),
     ('height'         , 'Health'       , True , '178 cm / 5\'10"'       , 'generate height --locale TR'   , 'Localized height measurement (cm/inch).', '-'),
     ('weight'         , 'Health'       , True , '74 kg / 163 lbs'       , 'generate weight --locale TR'   , 'Localized weight measurement (kg/lbs).', '-'),
@@ -348,7 +349,7 @@ _REFERENCE = [
     ('sedol'          , 'CapMarkets(Trading)'   , False, '0263494'               , 'generate sedol'                , 'Stock Exchange Daily Official List (UK).', '-'),
     ('lei'            , 'CapMarkets(Trading)'   , False, '529900T8BM49AURSDO55'  , 'generate lei'                  , 'Legal Entity Identifier (ISO 17442).', '-'),
     ('fix_message'    , 'CapMarkets(Trading)'   , False, '8=FIX.4.4|9=...|35=D|...|10=NNN|', 'generate fix_message'          , 'FIX Protocol 4.4 New Order Single (MsgType=D) with valid BodyLength and CheckSum.', '-'),
-    ('psd2_consent'   , 'CapMarkets(Trading)'   , True , 'eyJhbGci...<JWS>'               , 'generate psd2_consent --locale UK --amount 250.00', 'PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS (HMAC-SHA256).', '--amount (float)'),
+    ('psd2_consent'   , 'CapMarkets(Trading)'   , True , 'eyJhbGci...<JWS>'               , 'generate psd2_consent --locale UK --amount 250.00', 'PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS, header alg PS256. Structure only: the signature does not verify.', '--amount (float)'),
     ('stock_ticker'   , 'CapMarkets(Trading)'   , False, 'NVDA'                           , 'generate stock_ticker'         , 'Stock ticker symbol: 1–5 uppercase letters (equity identifiers).', '-'),
     ('figi'           , 'CapMarkets(Trading)'   , False, 'BBG000BLNNH1'                   , 'generate figi'                 , 'Financial Instrument Global Identifier (OpenFIGI): 2-letter + G + 8 NSIN + 1 Luhn check.', '-'),
     ('forex_pair'     , 'CapMarkets(Trading)'   , False, 'EUR/USD'                        , 'generate forex_pair'           , 'Foreign exchange currency pair: BASE/QUOTE using ISO 4217 codes.', '-'),
@@ -364,8 +365,8 @@ _REFERENCE = [
     ('portfolio_id_masked', 'CapMarkets(Trading)', False, 'PRTF-****B2C3'               , 'generate portfolio_id_masked'  , 'Masked portfolio ID — last 4 chars of suffix visible (MiFID II Art. 25 internal reference).', '-'),
     ('nsin'           , 'CapMarkets(Trading)'   , True , 'US37833100'                     , 'generate nsin --locale US'     , 'National Securities Identifying Number: CUSIP (US), SEDOL (UK), or 9-char alphanumeric.', '-'),
     ('--Compliance--'   , ''             , False, ''                      , ''                              , '', ''),
-    ('policy_number'  , 'Compliance'   , False, 'POL-20241201-54321'    , 'generate policy_number'        , 'Insurance/financial policy number: POL-YYYYMMDD-NNNNN.', '-'),
-    ('claim_number'   , 'Compliance'   , False, 'CLM-20241201-54321'    , 'generate claim_number'         , 'Insurance claim number: CLM-YYYYMMDD-NNNNN.', '-'),
+    ('policy_number'  , 'Compliance'   , False, 'POL-20241201-54321098'   , 'generate policy_number'        , 'Insurance/financial policy number: POL-YYYYMMDD-NNNNNNNN.', '-'),
+    ('claim_number'   , 'Compliance'   , False, 'CLM-20241201-54321098'   , 'generate claim_number'         , 'Insurance claim number: CLM-YYYYMMDD-NNNNNNNN.', '-'),
     ('pep_status'     , 'Compliance'   , False, 'Not PEP'               , 'generate pep_status'           , 'Politically Exposed Person status: Not PEP, PEP, RCA, Former PEP, Unknown.', '-'),
     ('aml_risk_rating', 'Compliance'   , False, 'Low'                   , 'generate aml_risk_rating'      , 'Anti-Money Laundering risk rating: Low, Medium, High, Critical.', '-'),
     ('cdd_level'      , 'Compliance'   , False, 'Standard'              , 'generate cdd_level'            , 'Customer Due Diligence level: Standard, Enhanced, Simplified.', '-'),
@@ -411,8 +412,8 @@ _REFERENCE = [
     ('timezone'       , 'Location'     , True , 'Europe/Istanbul'       , 'generate timezone --locale TR' , 'IANA/Olson timezone identifiers.', '-'),
     ('country_code'   , 'Location'     , True , 'TR'                    , 'generate country_code --locale TR', 'ISO 3166-1 alpha-2 country codes.', '-'),
     ('coordinates'    , 'Location'     , True , '39.925533,32.866287'   , 'generate coordinates --locale TR', 'Combined Lat/Long coordinate pairs.', '-'),
-    ('username'       , 'Social'       , False, 'cooldev42'             , 'generate username'             , 'Social media profile usernames.', '-'),
-    ('handle'         , 'Social'       , False, '@cooldev42'            , 'generate handle'               , 'Social media profile handle with @ prefix.', '-'),
+    ('username'       , 'Social'       , False, 'cooldev42077'            , 'generate username'             , 'Social media profile usernames.', '-'),
+    ('handle'         , 'Social'       , False, '@cooldev42077'           , 'generate handle'               , 'Social media profile handle with @ prefix.', '-'),
     ('hashtag'        , 'Social'       , False, '#mockjutsu'            , 'generate hashtag'              , 'Trending social media hashtags.', '-'),
     ('bio'            , 'Social'       , False, 'Building the future...' , 'generate bio'                 , 'Social media profile biography text.', '-'),
     ('follower_count' , 'Social'       , False, '14273'                 , 'generate follower_count'       , 'Simulated follower/subscriber counts.', '-'),
@@ -449,10 +450,10 @@ _REFERENCE = [
     ('fhir_patient'   , 'Health'       , True , '{"resourceType":"Patient","id":"..."}', 'generate fhir_patient --locale UK', 'FHIR R4 Patient resource (JSON) with UUID id, name, gender, birthDate, address.', '--locale'),
     ('dicom_uid'      , 'Health'       , False, '2.25.329800735698586629...', 'generate dicom_uid'        , 'DICOM UID (ISO/IEC 9834-8 root 2.25) — digits and dots, max 64 chars.', '-'),
     ('--Payments--'   , ''             , False, ''                          , ''                           , '', ''),
-    ('swift_mt103'   , 'Payments'     , True , ':20:REF{:23B:CRED}{:32A:261231TRY1234,56}', 'generate swift_mt103 --locale TR', 'SWIFT MT103 Single Customer Credit Transfer message fields.', '-'),
-    ('pain001'       , 'Payments'     , False, '<?xml...pain.001.001.03...GrpHdr...PmtInf...>', 'generate pain001', 'ISO 20022 Pain.001 Credit Transfer Initiation XML.', '-'),
+    ('swift_mt103'   , 'Payments'     , True , ':20:REF{:23B:CRED}{:32A:261231TRY1234,56}', 'generate swift_mt103 --locale TR', 'SWIFT MT103 Single Customer Credit Transfer message fields.', '--strict'),
+    ('pain001'       , 'Payments'     , True , '<?xml...pain.001.001.03...GrpHdr...PmtInf...>', 'generate pain001', 'ISO 20022 Pain.001 Credit Transfer Initiation XML.', '--strict'),
     ('nacha_ach'     , 'Payments'     , False, '1{file_hdr}5{batch_hdr}6{entry}8{ctrl}9{file_ctrl}', 'generate nacha_ach', 'NACHA ACH file with 94-char fixed records and hash total.', '-'),
-    ('sepa_mandate'  , 'Payments'     , False, 'MandateRef:...CreditorID:DE98ZZZ...SequenceType:RCUR', 'generate sepa_mandate', 'SEPA Direct Debit Mandate with Creditor ID MOD-97 check digits.', '-'),
+    ('sepa_mandate'  , 'Payments'     , True , 'MandateRef:...CreditorID:DE98ZZZ...SequenceType:RCUR', 'generate sepa_mandate', 'SEPA Direct Debit Mandate with Creditor ID MOD-97 check digits.', '--strict'),
     ('fedwire'       , 'Payments'     , False, '{1500}REF{2000}000000100000{3100}021000021', 'generate fedwire', 'Fedwire Funds Transfer message with {TAG}VALUE format.', '-'),
     ('--CardPhysics--', ''            , False, ''                          , ''                           , '', ''),
     ('iso8583_auth_request' , 'CardPhysics', True , 'MTI:0100\nBITMAP:723C...\nDE002:4532...', 'generate iso8583_auth_request --locale TR', 'ISO 8583 v1987 Authorization Request (MTI 0100) — bitmap + DEs 2,3,4,7,11-14,18,22,25,37,41,42,49.', '--locale'),
@@ -551,8 +552,8 @@ _REFERENCE = [
     ('bulk'           , 'Commands'     , True , '["45678901234","98701234567",...]', 'bulk tckn --count 10 --locale TR', 'Generate N values of any single type. Supports all --generate flags (--network, --currency, --locale, etc.).', '--count (int)'),
     ('template'       , 'Commands'     , True , '{"fullname":"Emre Kaya","tckn":"45678901234","phone":"+905321234567"}', 'template fullname tckn phone --locale TR', 'Combine multiple data types into one structured record. Output as JSON, CSV or SQL INSERT.', '--count (int), --format (json|csv|sql), --table (string)'),
     ('export'         , 'Commands'     , True , 'fullname,tckn,phone\n"Emre Kaya","45678901234","+905321234567"', 'export fullname tckn phone --count 10 --format csv --locale TR', 'Bulk export multiple types as JSON array, CSV file or SQL INSERT statements.', '--count (int), --format (json|csv|sql), --table (string)'),
-    ('profile'        , 'Commands'     , True , '{"fullname":"Emre Kaya","tckn":"45678901234","phone":"+90532...","email":"...","address":"...","birthdate":"1990-05-14","gender":"Male"}', 'profile --locale TR', 'Generate a complete person profile: fullname, national ID, phone, email, address, birthdate, gender.', '--count (int)'),
-    ('company'        , 'Commands'     , True , '{"name":"Fischer Tech. GmbH","vkn":"1234567890","address":"...","phone":"...","iban":"DE...","sector":"Technology"}', 'company --locale DE', 'Generate a complete company profile: name, tax ID, address, phone, IBAN, sector.', '--count (int)'),
+    ('profile'        , 'Commands'     , True , '{"fullname":"Emre Kaya","tckn":"45678901234","phone":"+90532...","email":"...","address":"...","birthdate":"1990-05-14","gender":"M"}', 'profile --locale TR', 'Generate a complete person profile: fullname, national ID, phone, email, address, birthdate, gender.', '--count (int)'),
+    ('company'        , 'Commands'     , True , '{"name":"Fischer Tech. GmbH","employer_id":"HRB 12345","tax_id":"DE...","iban":"DE...","bic":"...","phone":"...","address":"..."}', 'company --locale DE', 'Generate a complete company profile whose registration number, tax ID, IBAN and BIC belong together.', '--count (int)'),
 ]
 
 # Category display order
@@ -622,7 +623,19 @@ _CAT_COLORS = {
 }
 
 
-@click.group(invoke_without_command=True)
+class _MockJutsuGroup(click.Group):
+    """Turn invalid input (MockJutsuError) into a clean 'Error: ...' message and exit code 1."""
+
+    def invoke(self, ctx):
+        from mockjutsu.errors import MockJutsuError
+        try:
+            return super().invoke(ctx)
+        except MockJutsuError as exc:
+            raise click.ClickException(str(exc)) from None
+
+
+@click.group(cls=_MockJutsuGroup, invoke_without_command=True)
+@click.version_option(__version__, prog_name='mockjutsu')
 @click.pass_context
 def main(ctx):
     """Mock Jutsu - The Ultimate Algorithmic Mock Data Engine"""
@@ -632,68 +645,56 @@ def main(ctx):
         click.echo(ctx.get_help())
 
 
+def _generator_options(fn):
+    """Every generator parameter, declared once so that generate and bulk accept the same ones."""
+    for opt in reversed([
+        click.option('--locale',      default='TR', help='Locale: TR UK US DE FR RU'),
+        click.option('--network',     default=None, help='Card network: visa mastercard(mc) amex diners discover jcb unionpay maestro mir troy rupay'),
+        click.option('--currency',    default=None, help='Crypto currency: btc eth'),
+        click.option('--carrier',     default=None, help='Tracking carrier: usps ups fedex dhl'),
+        click.option('--algorithm',   default=None, help='Hash algorithm: md5 sha1 sha224 sha256 sha384 sha512 sha3-224 sha3-256 sha3-384 sha3-512 crc32 adler32 crc16'),
+        click.option('--prefix',      default=None, help='Prefix for IDs (e.g. TCKN)'),
+        click.option('--gender',      default=None, help='Gender: male/female'),
+        click.option('--min',         default=None, help='Minimum value', type=float),
+        click.option('--max',         default=None, help='Maximum value', type=float),
+        click.option('--amount',      default=None, help='Amount for psd2_consent', type=float),
+        click.option('--words',       default=None, help='Word count for mnemonic (12, 15, 18, 21, 24)', type=int),
+        click.option('--pattern',     default=None, help='Regex pattern for reverse_regex type (e.g. "[A-Z]{3}\\d{4}")'),
+        click.option('--dims',        default=None, help='Vector dimension for ai_embedding / ai_vector / ai_sparse_vector', type=int),
+        click.option('--nnz',         default=None, help='Non-zero entry count for ai_sparse_vector (default 128)', type=int),
+        click.option('--secret',      default=None, help='HMAC signing key for signature type (default: ninja)'),
+        click.option('--payload',     default=None, help='Message to sign for signature type (default: random)'),
+        click.option('--format',      default=None, help='Color output format: hex rgb hsl name'),
+        click.option('--start',       default=None, help='Start date YYYY-MM-DD for date_between type'),
+        click.option('--end',         default=None, help='End date YYYY-MM-DD for date_between type'),
+        click.option('--pair',        default=None, help='Currency pair for forex_rate (e.g. EUR/USD)'),
+        click.option('--description', is_flag=True, default=None, help='icd10: add the diagnosis text'),
+        click.option('--strict',      is_flag=True, default=None, help='swift_mt103 / pain001 / sepa_mandate: ISO 9362 test BICs only'),
+        click.option('--mask',        is_flag=True, default=False, help='Mask PII/sensitive fields per applicable regulation (PCI DSS / GDPR / KVKK)'),
+    ]):
+        fn = opt(fn)
+    return fn
+
+
+def _given(params):
+    """Drop options the user did not pass."""
+    return {k: v for k, v in params.items() if v is not None and v != ''}
+
+
 @main.command()
 @click.argument('data_type', required=False)
-@click.option('--locale',    default='TR',     help='Locale: TR UK US DE FR RU')
-@click.option('--network',   default='visa',   help='Card network: visa mc amex troy mir')
-@click.option('--currency',  default='btc',    help='Crypto currency: btc eth')
-@click.option('--carrier',   default='usps',   help='Tracking carrier: usps ups fedex')
-@click.option('--algorithm', default='sha256', help='Hash algorithm: md5 sha1 sha224 sha256 sha384 sha512 sha3-224 sha3-256 sha3-384 sha3-512 crc32 adler32 crc16')
-@click.option('--prefix',    default='',       help='Prefix for IDs (e.g. TCKN)')
-@click.option('--gender',    default='',       help='Gender: male/female')
-@click.option('--min',       default=None,     help='Minimum value', type=float)
-@click.option('--max',       default=None,     help='Maximum value', type=float)
-@click.option('--amount',    default=None,     help='Amount for QR/Transactions', type=float)
-@click.option('--merchant',  default='MOCK STORE', help='Merchant name')
-@click.option('--city',      default='ISTANBUL', help='Merchant city')
-@click.option('--words',     default=None,     help='Word count for mnemonic (12, 15, 18, 21, 24)', type=int)
-@click.option('--pattern',   default=None,     help='Regex pattern for reverse_regex type (e.g. "[A-Z]{3}\\d{4}")')
-@click.option('--dims',      default=None,     help='Vector dimension for ai_embedding / ai_vector / ai_sparse_vector', type=int)
-@click.option('--nnz',      default=None,     help='Non-zero entry count for ai_sparse_vector (default 128)', type=int)
-@click.option('--secret',   default=None,     help='HMAC signing key for signature type (default: ninja)')
-@click.option('--payload',  default=None,     help='Message to sign for signature type (default: mock)')
-@click.option('--format',   'color_format',   default=None, help='Color output format: hex rgb hsl name')
-@click.option('--mask',     is_flag=True,     default=False, help='Mask PII/sensitive fields per applicable regulation (PCI DSS, KVKK, GDPR, etc.)')
-@click.option('--bin8',     is_flag=True,     default=False, help='Use 8-digit BIN masking (ISO/IEC 7812:2017). Use with --mask on cardnum types.')
-@click.option('--start',    default=None,     help='Start date YYYY-MM-DD for date_between type')
-@click.option('--end',      default=None,     help='End date YYYY-MM-DD for date_between type')
-@click.option('--pair',     default=None,     help='Currency pair for forex_rate (e.g. EUR/USD)')
-def generate(data_type, locale, network, currency, carrier, algorithm, prefix, gender, min, max, amount, merchant, city, words, pattern, dims, nnz, secret, payload, color_format, mask, bin8, start, end, pair):
+@click.option('--bin8', is_flag=True, default=False, help='Use 8-digit BIN masking (ISO/IEC 7812:2017). Use with --mask on cardnum.')
+@_generator_options
+def generate(data_type, bin8, mask, **params):
     """Generate mock data.  Example: mockjutsu generate tckn --locale TR"""
     if not data_type:
-        click.echo("Error: specify a type. Run 'mockjutsu list' to see all types.")
-        return
-
-    # Pack extra kwargs (only non-empty/non-None)
-    raw_kwargs = {
-        'prefix': prefix,
-        'gender': gender,
-        'min': min,
-        'max': max,
-        'amount': amount,
-        'merchant': merchant,
-        'city': city,
-        'words': words,
-        'pattern': pattern,
-        'dims': dims,
-        'nnz': nnz,
-        'secret': secret,
-        'payload': payload,
-        'format': color_format,
-        'start': start,
-        'end': end,
-        'pair': pair,
-    }
-    kwargs = {k: v for k, v in raw_kwargs.items() if v is not None and v != ''}
-
-    result = jutsu.generate(data_type, locale=locale, network=network,
-                            currency=currency, carrier=carrier, algorithm=algorithm, **kwargs)
-    if mask and "ERROR" not in str(result):
+        raise click.UsageError("specify a type. Run 'mockjutsu list' to see all types.")
+    result = jutsu.generate(data_type, **_given(params))
+    if mask:
         from mockjutsu.masker import apply_mask
         mask_type = (data_type + "_bin8") if (bin8 and data_type == "cardnum") else data_type
         result = apply_mask(mask_type, result)
-    color  = 'red' if "ERROR" in str(result) else 'green'
-    click.echo(click.style(str(result), fg=color, bold=True))
+    click.echo(click.style(str(result), fg='green', bold=True))
 
 
 @main.command(name='list')
@@ -835,40 +836,24 @@ def company(locale, count):
 
 @main.command()
 @click.argument('data_type')
-@click.option('--count',     default=10,       help='Number of values to generate', type=int)
-@click.option('--locale',    default='TR',     help='Locale: TR UK US DE FR RU')
-@click.option('--network',   default='visa',   help='Card network: visa mc amex troy mir')
-@click.option('--currency',  default='btc',    help='Crypto currency: btc eth')
-@click.option('--carrier',   default='usps',   help='Tracking carrier: usps ups fedex')
-@click.option('--algorithm', default='sha256', help='Hash algorithm')
-@click.option('--prefix',    default='',       help='Prefix for IDs')
-@click.option('--gender',    default='',       help='Gender: male/female')
-@click.option('--min',       default=None,     help='Minimum value', type=float)
-@click.option('--max',       default=None,     help='Maximum value', type=float)
-@click.option('--amount',    default=None,     help='Amount', type=float)
-@click.option('--words',     default=None,     help='Word count', type=int)
-@click.option('--mask',      is_flag=True,     default=False, help='Mask PII/sensitive fields per applicable regulation')
-def bulk(data_type, count, locale, network, currency, carrier, algorithm, prefix, gender, min, max, amount, words, mask):
+@click.option('--count', default=10, help='Number of values to generate', type=int)
+@_generator_options
+def bulk(data_type, count, mask, **params):
     """Generate multiple values of the same type.  Example: mockjutsu bulk tckn --count 5"""
     import json
-    raw_kwargs = {
-        'prefix': prefix,
-        'gender': gender,
-        'min': min,
-        'max': max,
-        'amount': amount,
-        'words': words,
-        'network': network,
-        'currency': currency,
-        'carrier': carrier,
-        'algorithm': algorithm
-    }
-    kwargs = {k: v for k, v in raw_kwargs.items() if v is not None and v != ''}
-    results = jutsu.bulk(data_type, count=count, locale=locale, **kwargs)
+    results = jutsu.bulk(data_type, count=count, mask=mask, **_given(params))
+    click.echo(json.dumps(results, ensure_ascii=False, indent=2))
+
+
+def _records(types, count, locale, mask):
+    """Records with one field per type, masked field by field when asked."""
+    records = jutsu.template({t: t for t in types}, count=count, locale=locale)
     if mask:
         from mockjutsu.masker import apply_mask
-        results = [apply_mask(data_type, r) for r in results]
-    click.echo(json.dumps(results, ensure_ascii=False, indent=2))
+        # values no rule touches keep their type (numbers and booleans stay unquoted)
+        records = [{k: v if (m := apply_mask(k, str(v))) == str(v) else m for k, v in rec.items()}
+                   for rec in records]
+    return records
 
 
 @main.command()
@@ -884,14 +869,10 @@ def template(types, count, locale, fmt, table, mask):
     if not types:
         click.echo("Error: specify at least one type. Run 'mockjutsu list' to see all types.", err=True)
         return
-    schema = {t: t for t in types}
+    records = _records(types, count, locale, mask)
     if fmt in ('csv', 'sql'):
-        click.echo(jutsu.export(schema, count=count, format=fmt, locale=locale, table=table))
+        click.echo(jutsu.export({t: t for t in types}, format=fmt, locale=locale, table=table, records=records))
     else:
-        records = jutsu.template(schema, count=count, locale=locale)
-        if mask:
-            from mockjutsu.masker import apply_mask
-            records = [{k: apply_mask(k, str(v)) for k, v in rec.items()} for rec in records]
         output  = records[0] if count == 1 else records
         click.echo(json.dumps(output, ensure_ascii=False, indent=2))
 
@@ -903,26 +884,28 @@ def template(types, count, locale, fmt, table, mask):
 @click.option('--format', 'fmt', default='json', help='Output format: json csv sql')
 @click.option('--table',  default='records', help='Table name (SQL only)')
 @click.option('--mask',   is_flag=True, default=False, help='Mask PII/sensitive fields per applicable regulation')
-def export_cmd(types, count, locale, fmt, table, mask):
+@click.option('--excel-safe', is_flag=True, default=False, help="CSV only: put ' before values starting with = + - @ (spreadsheet formulas)")
+def export_cmd(types, count, locale, fmt, table, mask, excel_safe):
     """Export records as JSON/CSV/SQL.  Example: mockjutsu export fullname tckn phone --count 5"""
-    schema = {t: t for t in types}
-    if mask:
-        from mockjutsu.masker import apply_mask
-        records = jutsu.template(schema, count=count, locale=locale)
-        records = [{k: apply_mask(k, str(v)) for k, v in rec.items()} for rec in records]
-        click.echo(jutsu.export(schema, format=fmt, locale=locale, table=table, records=records))
-    else:
-        click.echo(jutsu.export(schema, count=count, format=fmt, locale=locale, table=table))
+    records = _records(types, count, locale, mask)
+    click.echo(jutsu.export({t: t for t in types}, format=fmt, locale=locale, table=table, records=records,
+                            excel_safe=excel_safe))
 
 
 @main.command(name='start-api')
 @click.option('--port', default=8000, show_default=True, help='Port to listen on.')
-def start_api(port):
-    """Start the FastAPI mock server.  Example: mockjutsu start-api --port 9000"""
-    import uvicorn
-    click.echo(click.style(f"\nmock-jutsu API -- port {port}", fg='green', bold=True))
-    from mockjutsu.api.main import app
-    uvicorn.run(app, host="0.0.0.0", port=port)
+@click.option('--host', default='127.0.0.1', show_default=True, help='Address to listen on (0.0.0.0 = reachable from the network; the API has no authentication).')
+def start_api(port, host):
+    """Start the REST API server.  Example: mockjutsu start-api --port 9000"""
+    try:
+        import fastapi  # noqa: F401
+        from granian import Granian
+    except ImportError as exc:
+        raise click.ClickException(
+            f'The REST API needs the server extra ({exc.name} is missing). Run: pip install "mockjutsu[server]"'
+        ) from None
+    click.echo(click.style(f"\nmock-jutsu API -- http://{host}:{port}", fg='green', bold=True))
+    Granian("mockjutsu.api.main:app", address=host, port=port, interface="asgi").serve()
 
 
 @main.command(name='masker')
@@ -941,11 +924,13 @@ def masker_cmd(pairs):
     from mockjutsu.validators import validate
     from mockjutsu.masker import apply_mask
 
+    failed = False
     for pair in pairs:
         if ":" not in pair:
             click.echo(click.style(
                 f"Error: expected TYPE:VALUE format, got '{pair}'", fg='red'
             ), err=True)
+            failed = True
             continue
 
         type_name, _, value = pair.partition(":")
@@ -955,9 +940,12 @@ def masker_cmd(pairs):
 
         if is_valid is False:
             click.echo(click.style("No Valid Data", fg='red', bold=True))
+            failed = True
         else:
             masked = apply_mask(type_name, value)
             click.echo(click.style(masked, fg='green', bold=True))
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

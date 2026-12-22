@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">CLI Kullanımı</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-icd10')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-icd10"><code class="p">mockjutsu generate icd10</code><code class="p">mockjutsu bulk icd10 --count 10</code><code class="o">mockjutsu export icd10 --count 10 --format json</code><code class="o">mockjutsu export icd10 --count 10 --format csv</code><code class="o">mockjutsu export icd10 --count 10 --format sql</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate icd10 --mask</code><code class="p">mockjutsu bulk icd10 --count 5 --mask</code></div>
+  <div class="term-body" id="term-cli-icd10"><code class="p">mockjutsu generate icd10</code><code class="p">mockjutsu bulk icd10 --count 10</code><code class="o">mockjutsu export icd10 --count 10 --format json</code><code class="o">mockjutsu export icd10 --count 10 --format csv</code><code class="o">mockjutsu export icd10 --count 10 --format sql</code><code class="p">mockjutsu generate icd10 --description</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate icd10 --mask</code><code class="p">mockjutsu bulk icd10 --count 5 --mask</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-icd10')">copy</button>
   </div>
-  <div class="term-body" id="term-py-icd10"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('icd10')</code><code class="py">jutsu.bulk('icd10', count=10)</code><code class="c"></code><code class="py">jutsu.template(['icd10'], count=5)</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('icd10', mask=True)</code><code class="py">jutsu.bulk('icd10', count=5, mask=True)</code></div>
+  <div class="term-body" id="term-py-icd10"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('icd10')</code><code class="py">jutsu.bulk('icd10', count=10)</code><code class="c"></code><code class="py">jutsu.template(['icd10'], count=5)</code><code class="c"></code><code class="c"># with --description parameter</code><code class="py">jutsu.generate('icd10', description=True)</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('icd10', mask=True)</code><code class="py">jutsu.bulk('icd10', count=5, mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-icd10')">copy</button>
   </div>
-  <div class="term-body" id="term-api-icd10"><code class="p">GET /generate/icd10</code><code class="c"># → {"type":"icd10","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/icd10?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["icd10"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/icd10?mask=true</code><code class="p">GET /bulk/icd10?count=5&mask=true</code></div>
+  <div class="term-body" id="term-api-icd10"><code class="p">GET /generate/icd10</code><code class="c"># → {"type":"icd10","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/icd10?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["icd10"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/icd10?mask=true</code><code class="p">GET /bulk/icd10?count=5&mask=true</code></div>
 </div>
   </div>
 
@@ -271,6 +271,10 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
       <th>Açıklama</th>
     </tr></thead>
     <tbody><tr>
+              <td><span class="param-flag">--description</span></td>
+              <td><span class="param-vals">value</span></td>
+              <td>description</td>
+            </tr><tr>
               <td><span class="param-flag">--mask</span></td>
               <td><span class="param-vals">true | false</span></td>
               <td>Return a regulation-compliant masked value (PCI DSS, GDPR, KVKK…)</td>

@@ -12,6 +12,7 @@ Standards:
                CheckSum   = sum of all bytes before tag-10 field, mod 256
 """
 
+from mockjutsu.errors import InvalidParameterError, UnknownDataTypeError
 import base64
 import hashlib
 import hmac
@@ -38,7 +39,8 @@ _STOCK_TICKERS = [
     'XOM', 'BKNG', 'DE', 'ZTS', 'CI', 'CB', 'SO', 'GE', 'MMM', 'MDT',
 ]
 _FIGI_NSIN_CHARS = '0123456789BCDFGHJKLMNPQRSTVWXYZ'  # no vowels, as per FIGI spec
-_FIGI_PREFIXES = ['BB', 'BL', 'BM', 'BN', 'BP', 'BQ', 'BR', 'BS', 'BT', 'BV']
+# OMG FIGI 1.0: prefix must not be BS, BM, GG, GB, GH, KY or VG (ISIN collision guard).
+_FIGI_PREFIXES = ['BB', 'BL', 'BN', 'BP', 'BQ', 'BR', 'BT', 'BV']
 _FOREX_MAJORS = ['EUR', 'USD', 'GBP', 'JPY', 'AUD', 'CAD', 'CHF', 'NZD', 'SEK', 'NOK',
                  'DKK', 'SGD', 'HKD', 'MXN', 'ZAR', 'TRY', 'RUB', 'CNY', 'INR', 'BRL']
 _FOREX_RATES = {
@@ -49,14 +51,19 @@ _FOREX_RATES = {
     ('USD', 'RUB'): (75.0,  95.0),    ('EUR', 'JPY'): (140.0, 165.0),
 }
 _RIC_EXCHANGES = {
-    'TR': ['IS', 'ISTE'],  'US': ['O', 'N', 'A', 'OQ'],
-    'UK': ['L', 'LN'],     'DE': ['DE', 'F', 'XETR'],
-    'FR': ['PA', 'P'],     'RU': ['MM', 'RTS'],
+    # LSEG RIC exchange suffixes: .IS Borsa Istanbul, .N NYSE, .O/.OQ Nasdaq, .A NYSE American,
+    # .L London, .DE Xetra, .F Frankfurt, .PA Euronext Paris, .MM Moscow Exchange.
+    # ('.ISTE', '.LN', '.XETR' do not exist; '.P' is NYSE Arca, not Paris.)
+    'TR': ['IS'],          'US': ['O', 'N', 'A', 'OQ'],
+    'UK': ['L'],           'DE': ['DE', 'F'],
+    'FR': ['PA'],          'RU': ['MM'],
 }
 _MIC_CODES = {
-    'TR': ['XIST', 'XETK'], 'US': ['XNYS', 'XNAS', 'XASE', 'ARCX', 'BATS'],
-    'UK': ['XLON', 'XAIM'], 'DE': ['XETR', 'XFRA', 'XBER'],
-    'FR': ['XPAR', 'XEUR'], 'RU': ['MISX', 'RTSX'],
+    # Active ISO 10383 MICs (iso20022.org MIC list). XETK does not exist, XAIM is the expired
+    # Borsa Italiana AIM segment (London AIM is AIMX), XEUR is Eurex Deutschland (not France).
+    'TR': ['XIST'],         'US': ['XNYS', 'XNAS', 'XASE', 'ARCX', 'BATS'],
+    'UK': ['XLON', 'AIMX'], 'DE': ['XETR', 'XFRA', 'XBER', 'XEUR'],
+    'FR': ['XPAR', 'ALXP'], 'RU': ['MISX', 'RTSX'],
 }
 _STOCK_EXCHANGES = {
     'TR': ['Borsa İstanbul'],
@@ -77,9 +84,6 @@ _ISIN_COUNTRY = {
     'TR': 'TR', 'US': 'US', 'UK': 'GB', 'DE': 'DE', 'FR': 'FR', 'RU': 'RU',
 }
 
-# NSIN character pool per locale (exchange-appropriate, no vowels in non-digit parts)
-_ISIN_NSIN_ALPHA = 'BCDFGHJKLMNPQRSTVWXYZ'
-_ISIN_NSIN_DIGIT = string.digits
 
 # PSD2 / Open Banking data pools
 _PSD2_CURRENCY = {
@@ -201,9 +205,11 @@ class FinancialMarketsGenerator:
             return f"{v:.2f}"
 
         if dt == 'settlement_date':
-            # T+2 standard (equities); T+1/T+3 minor variants; weekends always skipped.
-            # No holiday calendar (zero-dep constraint) — weekday-only guarantee.
-            settle_t = random.choices([1, 2, 3], weights=[20, 60, 20])[0]
+            # Equity settlement cycle of the locale's market:
+            #   US T+1 (SEC Rule 15c6-1 as amended, effective 2024-05-28)
+            #   TR / UK / EU / RU T+2 (Takasbank, CSDR Art. 5; EU+UK move to T+1 on 2027-10-11)
+            # No holiday calendar (zero-dep constraint) — weekends are skipped.
+            settle_t = 1 if loc == 'US' else 2
             target = date.today()
             bdays = 0
             while bdays < settle_t:
@@ -226,7 +232,7 @@ class FinancialMarketsGenerator:
         if dt == 'nsin':
             return self._nsin(loc)
 
-        return f"ERROR: Unknown DataType '{dt}'"
+        raise UnknownDataTypeError(f"Unknown DataType '{dt}'")
 
     # ── ISIN ─────────────────────────────────────────────────────────────────
 
@@ -234,16 +240,7 @@ class FinancialMarketsGenerator:
         """ISO 6166:2021 — CC + 9-char NSIN + Luhn check digit."""
         cc = _ISIN_COUNTRY.get(locale, 'US')
 
-        # Build 9-char NSIN: mostly digits, occasional alpha for realism
-        nsin_chars = []
-        for i in range(9):
-            if i == 0 and random.randrange(4) == 0:
-                nsin_chars.append(random.choice(_ISIN_NSIN_ALPHA))
-            else:
-                nsin_chars.append(random.choice(_ISIN_NSIN_DIGIT))
-        nsin = ''.join(nsin_chars)
-
-        payload = cc + nsin
+        payload = cc + self._isin_body(locale)
         check = isin_luhn_check(payload)
         return payload + str(check)
 
@@ -479,18 +476,25 @@ class FinancialMarketsGenerator:
 
     @staticmethod
     def _forex_rate(pair_str: str) -> str:
-        """Return a realistic exchange rate for a known pair, or random 0.5–150."""
-        if '/' in pair_str:
-            parts = pair_str.upper().split('/')
-            if len(parts) == 2:
-                key = (parts[0], parts[1])
-                if key in _FOREX_RATES:
-                    lo, hi = _FOREX_RATES[key]
-                    v = round(lo + (hi - lo) * random.random(), 4)
-                    return f"{v:.4f}"
-        # Fallback: plausible random rate
-        v = round(0.5 + random.random() * 149.5, 4)
-        return f"{v:.4f}"
+        """Realistic rate for a supported pair ('EUR/USD' or 'EURUSD'); inverse pairs are derived.
+
+        No pair → a random supported pair. Unsupported pair → InvalidParameterError
+        (it used to return a random number between 0.5 and 150).
+        """
+        raw = str(pair_str or '').strip().upper().replace('/', '').replace('-', '')
+        if not raw:
+            lo, hi = _FOREX_RATES[random.choice(list(_FOREX_RATES))]
+            return f"{lo + (hi - lo) * random.random():.4f}"
+        if len(raw) == 6:
+            base, quote = raw[:3], raw[3:]
+            if (base, quote) in _FOREX_RATES:
+                lo, hi = _FOREX_RATES[(base, quote)]
+                return f"{lo + (hi - lo) * random.random():.4f}"
+            if (quote, base) in _FOREX_RATES:
+                lo, hi = _FOREX_RATES[(quote, base)]
+                return f"{1 / (lo + (hi - lo) * random.random()):.6f}"
+        supported = ', '.join(sorted(f"{b}/{q}" for b, q in _FOREX_RATES))
+        raise InvalidParameterError(f"Unsupported currency pair {pair_str!r}. Supported (and their inverses): {supported}")
 
     @staticmethod
     def _ric(locale: str) -> str:
@@ -503,22 +507,43 @@ class FinancialMarketsGenerator:
     def _option_contract() -> str:
         """OCC option contract symbol: TICKER + YYMMDD + C/P + 8-digit strike (cents)."""
         ticker  = random.choice(_STOCK_TICKERS)
-        expiry  = (date.today() + timedelta(days=random.randint(7, 365))).strftime('%y%m%d')
+        # OCC: listed equity options expire on a business day — weeklies on Friday, monthlies on
+        # the third Friday. Roll the random date forward to the next Friday.
+        d = date.today() + timedelta(days=random.randint(7, 365))
+        d += timedelta(days=(4 - d.weekday()) % 7)
+        expiry  = d.strftime('%y%m%d')
         cp      = random.choice('CP')
         strike  = random.randint(500, 50000) * 100  # in cents, rounded to dollar
         return f"{ticker}{expiry}{cp}{strike:08d}"
 
-    @staticmethod
-    def _nsin(locale: str) -> str:
-        """National Securities Identifying Number (locale-appropriate 9-char NSIN)."""
+    _WKN_CHARS = '0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'   # WKN: digits + letters except I and O
+
+    def _nsin(self, locale: str) -> str:
+        """National Securities Identifying Number in the national numbering agency's own form.
+
+        US  CUSIP (9)            — CUSIP Global Services
+        UK  SEDOL (7)            — LSE (old all-digit or new letter-first)
+        DE  WKN (6, no I/O)      — WM Datenservice
+        FR  SICOVAM code (6 n)   — Euroclear France
+        TR/RU: 9 alphanumeric    — national scheme not public; ISIN body only
+        """
         if locale == 'US':
-            # US NSIN = CUSIP (9 chars)
-            chars = string.digits + 'ABCDEFGHJKLMNPQRSTUVWXYZ'
-            payload = ''.join(random.choice(chars) for _ in range(8))
-            return payload + str(cusip_check(payload))
+            return self._cusip()
         if locale == 'UK':
-            # UK NSIN is a 7-char SEDOL (no vowels + digits)
-            payload = ''.join(random.choice(_SEDOL_CHARS) for _ in range(6))
-            return payload + str(_sedol_check(payload))
-        # Generic: 9-char uppercase alphanumeric for DE/FR/TR/RU
+            return self._sedol()
+        if locale == 'DE':
+            return ''.join(random.choice(self._WKN_CHARS) for _ in range(6))
+        if locale == 'FR':
+            return f"{random.randrange(10 ** 6):06d}"
+        if locale == 'RU':
+            return '000A' + ''.join(random.choice(string.digits + 'ABCDEFGHJKLMNPQRSTUVWXYZ') for _ in range(5))
         return ''.join(random.choice(string.digits + string.ascii_uppercase) for _ in range(9))
+
+    def _isin_body(self, locale: str) -> str:
+        """9-char NSIN as embedded in the ISIN (ANNA allocation rules per country)."""
+        n = self._nsin(locale)
+        if locale == 'UK':
+            return '00' + n          # GB + 00 + SEDOL
+        if locale in ('DE', 'FR'):
+            return '000' + n         # DE + 000 + WKN / FR + 000 + SICOVAM
+        return n

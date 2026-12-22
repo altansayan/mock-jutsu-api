@@ -4,9 +4,31 @@ Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
 import random
+from datetime import date
 import unicodedata
 
 from .masker import apply_mask
+from .algorithms import to_ascii
+from .errors import InvalidParameterError, UnknownDataTypeError, check_choice
+from .params import normalise_locale, validate_params
+import re as _re
+
+
+def _embossed_name(fullname) -> str:
+    """Cardholder name as embossed / encoded on a card.
+
+    ISO/IEC 7813 Track 1 name field and EMV tag 5F20 allow 2–26 characters from a
+    restricted set: upper-case A–Z, space and . - / '. National letters (Ç Ğ İ Ö Ş Ü, Cyrillic)
+    are transliterated (ICAO 9303 table via to_ascii); anything else is dropped.
+    """
+    name = _re.sub(r"[^A-Z .\-/']", "", to_ascii(str(fullname)).upper())
+    name = _re.sub(r" +", " ", name).strip()
+    while len(name) > 26 and " " in name:
+        name = name.rsplit(" ", 1)[0]
+    return name[:26]
+
+_EXPORT_FORMATS = {"json", "csv", "sql"}
+_SQL_IDENTIFIER = _re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,62}")
 from .generators.identity      import IdentityGenerator
 from .generators.financial     import FinancialGenerator
 from .generators.communication import CommunicationGenerator
@@ -315,11 +337,59 @@ _INTL_IDS_TYPES = {
 }
 
 
+
+# Every data type the public API accepts. generate() rejects anything else.
+ALL_TYPES = frozenset().union(
+    _IDENTITY_TYPES,
+    _FINANCIAL_TYPES,
+    _COMM_TYPES,
+    _META_TYPES,
+    _REVERSE_REGEX_TYPES,
+    _BANKING_TYPES,
+    _CORPORATE_TYPES,
+    _HEALTH_TYPES,
+    _COMMERCE_TYPES,
+    _IOT_TYPES,
+    _BARCODE_TYPES,
+    _TELECOM_TYPES,
+    _SECURITIES_TYPES,
+    _CRYPTO_TYPES,
+    _COMPLIANCE_TYPES,
+    _ECOMMERCE_TYPES,
+    _LOCATION_TYPES,
+    _SOCIAL_TYPES,
+    _HARDWARE_TYPES,
+    _CARDPHYSICS_TYPES,
+    _CYBERSEC_TYPES,
+    _AVIATION_TYPES,
+    _FIDO2_TYPES,
+    _WALLET_TYPES,
+    _AI_VECTOR_TYPES,
+    _OIDC_TYPES,
+    _BANK_STATEMENT_TYPES,
+    _EDI_TYPES,
+    _EVENT_SOURCING_TYPES,
+    _TELEMETRY_TYPES,
+    _CRYPTO_FUZZ_TYPES,
+    _MRZ_TYPES,
+    _OHLCV_TYPES,
+    _NMEA_TYPES,
+    _PROMETHEUS_TYPES,
+    _GAMEDEV_TYPES,
+    _UBL_TYPES,
+    _AUTOMOTIVE_TYPES,
+    _TLE_TYPES,
+    _PAYMENTS_TYPES,
+    _INTL_IDS_TYPES,
+    {'apppassword', 'cardowner'},
+)
+
+
 class MockJutsuCore:
     """Master orchestrator — 6 locales, 182 data types."""
 
     def __init__(self, locale='TR'):
-        self.locale     = str(locale).upper()
+        self.locale     = normalise_locale(locale)
         self.identity   = IdentityGenerator()
         self.financial  = FinancialGenerator()
         self.comm       = CommunicationGenerator()
@@ -366,17 +436,20 @@ class MockJutsuCore:
 
     def generate(self, data_type, **kwargs):
         if not data_type:
-            return "ERROR: Missing DataType"
+            raise UnknownDataTypeError("Missing data type. Run 'mockjutsu list' to see all types.")
         dt     = str(data_type).lower().strip()
-        locale = str(kwargs.pop('locale', self.locale)).upper()
+        if dt not in ALL_TYPES:
+            raise UnknownDataTypeError(f"Unknown data type '{dt}'. Run 'mockjutsu list' to see all types.")
+        locale = normalise_locale(kwargs.pop('locale', self.locale))
         prefix = str(kwargs.pop('prefix', ''))
         mask   = bool(kwargs.pop('mask', False))
+        validate_params(dt, kwargs)
 
         result = ""
         if dt == 'apppassword':
             result = self.meta.generate(dt, **kwargs)
         elif dt == 'cardowner':
-            result = str(self.identity.generate('fullname', locale=locale, **kwargs)).upper()
+            result = _embossed_name(self.identity.generate('fullname', locale=locale, **kwargs))
         elif dt in _IDENTITY_TYPES:
             result = self.identity.generate(dt, locale=locale, **kwargs)
         elif dt in _FINANCIAL_TYPES:
@@ -459,13 +532,16 @@ class MockJutsuCore:
             result = self.intl_ids.generate(dt, **kwargs)
         elif dt in _COMPLIANCE_TYPES:
             result = self.compliance.generate(dt, locale=locale, **kwargs)
-        else:
-            return f"ERROR: Unknown DataType '{dt}'"
+        else:  # pragma: no cover — ALL_TYPES and this dispatch table must stay in sync
+            raise UnknownDataTypeError(f"Data type '{dt}' is registered but has no dispatcher")
 
-        if prefix and not str(result).startswith("ERROR"):
+        if result is None:  # a registered type that its generator does not implement
+            raise UnknownDataTypeError(f"Data type '{dt}' is registered but not implemented")
+
+        if prefix:
             result = f"{prefix}{result}"
 
-        if mask and not str(result).startswith("ERROR"):
+        if mask:
             result = apply_mask(dt, str(result))
 
         return result
@@ -474,6 +550,8 @@ class MockJutsuCore:
 
     def bulk(self, data_type, count=10, **kwargs):
         """Generate a list of values for the same data type."""
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise InvalidParameterError(f"count must be a non-negative integer, got {count!r}")
         return [self.generate(data_type, **kwargs) for _ in range(count)]
 
     # ── Template ────────────────────────────────────────────────────────────────
@@ -485,9 +563,14 @@ class MockJutsuCore:
           - dict:        {field_name: data_type}  — custom field names
           - list/tuple:  [data_type, ...]          — field name equals type name
         """
-        loc = str(locale).upper()
+        loc = normalise_locale(locale)
+        if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+            raise InvalidParameterError(f"count must be a non-negative integer, got {count!r}")
         if isinstance(schema, (list, tuple)):
             schema = {t: t for t in schema}
+        for field, dt in schema.items():   # fail before generating anything
+            if str(dt).lower().strip() not in ALL_TYPES:
+                raise UnknownDataTypeError(f"Unknown data type '{dt}' for field '{field}'")
         return [
             {key: self.generate(dt, locale=loc) for key, dt in schema.items()}
             for _ in range(count)
@@ -497,7 +580,7 @@ class MockJutsuCore:
 
     def profile(self, locale='TR'):
         """Generate a complete, consistent person profile for a given locale."""
-        l      = str(locale).upper()
+        l      = normalise_locale(locale)
         gender = random.choice(['male', 'female'])
         fn     = self.identity.generate('firstname', locale=l, gender=gender)
         ln     = self.identity.generate('lastname',  locale=l, gender=gender)
@@ -515,14 +598,24 @@ class MockJutsuCore:
             if l == 'RU' else f"{fn} {ln}"
         )
 
+        # National IDs that encode sex or birth date must agree with the profile.
+        birthdate = self.identity.generate('birthdate')
+        born      = date.fromisoformat(birthdate)
+        if l == 'FR':
+            nationalid = self.identity.generate_fr_nir(gender, born)
+        elif l == 'RU':
+            nationalid = self.identity.generate_ru_passport(born)
+        else:
+            nationalid = self.identity.generate('nationalid', locale=l)
+
         return {
             "id":         str(self.meta.generate('uuid')),
             "firstname":  fn,
             "lastname":   ln,
             "fullname":   fullname,
             "gender":     gender[0].upper(),
-            "birthdate":  self.identity.generate('birthdate'),
-            "nationalid": self.identity.generate('nationalid', locale=l),
+            "birthdate":  birthdate,
+            "nationalid": nationalid,
             "phone":      self.comm.generate('phone', locale=l),
             "email":      email,
             "address":    self.comm.generate('address_full', locale=l),
@@ -533,59 +626,83 @@ class MockJutsuCore:
 
     def company(self, locale='TR'):
         """Generate a complete company profile for a given locale."""
-        l = str(locale).upper()
+        l = normalise_locale(locale)
+
+        # Registration number, tax number, BIC and IBAN describe the same company and bank.
+        tax_id = self.identity.generate('taxid', locale=l)
+        if l == 'TR':
+            employer_id = self.identity.generate_tr_mersis(tax_id)
+        elif l == 'FR':
+            employer_id = self.identity.generate_fr_siret(tax_id)
+        elif l == 'RU':
+            region      = random.randint(1, 79)
+            tax_id      = self.identity.generate_ru_inn_corporate(region)
+            employer_id = self.identity.generate_ru_ogrn(region)
+        else:
+            employer_id = self.identity.generate('employer_id', locale=l)
+        if l in ('US', 'RU'):   # no IBAN (US) or no verifiable bank-code table (RU)
+            bic, iban = self.banking.generate('swift', locale=l), self.financial.generate('iban', locale=l)
+        else:
+            bic, iban = self.banking.generate_bic_iban(l)
         return {
             "id":          str(self.meta.generate('uuid')),
             "name":        self.corporate.generate('company_name', locale=l),
-            "employer_id": self.identity.generate('employer_id',  locale=l),
-            "tax_id":      self.identity.generate('taxid',         locale=l),
-            "iban":        self.financial.generate('iban',         locale=l),
-            "bic":         self.banking.generate('swift',          locale=l),
-            "phone":       self.comm.generate('phone',             locale=l),
-            "address":     self.comm.generate('address_full',      locale=l),
+            "employer_id": employer_id,
+            "tax_id":      tax_id,
+            "iban":        iban,
+            "bic":         bic,
+            "phone":       self.comm.generate('phone',        locale=l),
+            "address":     self.comm.generate('address_full', locale=l),
         }
 
     # ── Export ──────────────────────────────────────────────────────────────────
 
-    def export(self, schema: dict, count=10, format='json', locale='TR', table='records', records=None):
-        """Export generated records as JSON, CSV, or SQL INSERT statements."""
+    def export(self, schema: dict, count=10, format='json', locale='TR', table='records', records=None,
+               excel_safe=False):
+        """Export generated records as JSON, CSV, or SQL INSERT statements.
+
+        Nested values become JSON text in CSV/SQL. ``excel_safe`` puts an apostrophe in front of CSV
+        text starting with = + - @ so that a spreadsheet shows it instead of running it as a formula.
+        """
         import json
         if records is None:
             records = self.template(schema, count=count, locale=locale)
 
-        if format == 'json':
+        fmt = str(format).lower()
+        check_choice('format', fmt, _EXPORT_FORMATS, 'export')
+
+        if fmt == 'json':
             return json.dumps(records, ensure_ascii=False, indent=2)
 
-        if format == 'csv':
+        if fmt == 'csv':
+            # RFC 4180 quoting (embedded quotes doubled, CR/LF and commas quoted) via stdlib csv.
+            import csv
+            import io
             if not records:
                 return ''
-            headers = list(records[0].keys())
-            lines   = [','.join(headers)]
-            for row in records:
-                cells = []
-                for v in row.values():
-                    s = str(v)
-                    cells.append(f'"{s}"' if (',' in s or '"' in s) else s)
-                lines.append(','.join(cells))
-            return '\n'.join(lines)
+            buf = io.StringIO()
+            writer = csv.DictWriter(buf, fieldnames=list(records[0].keys()), lineterminator='\n')
+            writer.writeheader()
+            writer.writerows({k: _csv_cell(v, excel_safe) for k, v in r.items()} for r in records)
+            return buf.getvalue().rstrip('\n')
 
-        if format == 'sql':
-            if not records:
-                return ''
-            headers  = list(records[0].keys())
-            col_list = ', '.join(headers)
-            rows     = []
-            for row in records:
-                vals = []
-                for v in row.values():
-                    if isinstance(v, (int, float)):
-                        vals.append(str(v))
-                    else:
-                        vals.append("'" + str(v).replace("'", "''") + "'")
-                rows.append(f"  ({', '.join(vals)})")
-            return f"INSERT INTO {table} ({col_list}) VALUES\n" + ',\n'.join(rows) + ';'
-
-        return json.dumps(records, ensure_ascii=False, indent=2)
+        # fmt == 'sql'
+        if not records:
+            return ''
+        headers = list(records[0].keys())
+        # Column names that start with a digit (type 3ds_eci) become SQL delimited identifiers.
+        headers = [f'"{h}"' if _SQL_IDENTIFIER.fullmatch(f"_{h}") and h[0].isdigit() else h for h in headers]
+        for ident in [table, *(h for h in headers if not h.startswith('"') or not h[1:2].isdigit())]:
+            if not _SQL_IDENTIFIER.fullmatch(str(ident)):
+                raise InvalidParameterError(
+                    f"Invalid SQL identifier {ident!r}: use letters, digits and '_' only "
+                    "(must not start with a digit)")
+        col_list = ', '.join(headers)
+        rows = []
+        for row in records:
+            vals = [_sql_literal(v) for v in row.values()]
+            rows.append(f"  ({', '.join(vals)})")
+        return f"INSERT INTO {table} ({col_list}) VALUES\n" + ',\n'.join(rows) + ';'
 
     def masker(self, type_name: str, value: str) -> str:
         """Validate *value* for *type_name* and return its masked form.
@@ -611,9 +728,31 @@ class MockJutsuCore:
     @staticmethod
     def _normalize_name(s):
         """Lowercase + remove diacritics + remove non-ASCII for email use."""
-        normalized = unicodedata.normalize('NFD', s.lower())
-        ascii_only = ''.join(c for c in normalized if unicodedata.category(c) != 'Mn')
-        return ''.join(c if c.isalnum() else '' for c in ascii_only)
+        return ''.join(c for c in to_ascii(s).lower() if c.isalnum())
+
+
+def _flat(v):
+    """Nested values as JSON text; everything else unchanged."""
+    import json
+    return json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list, tuple)) else v
+
+
+def _csv_cell(v, excel_safe=False):
+    v = _flat(v)
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    return "'" + v if excel_safe and isinstance(v, str) and v[:1] in ('=', '+', '-', '@', '\t', '\r') else v
+
+
+def _sql_literal(v):
+    v = _flat(v)
+    if v is None:
+        return 'NULL'
+    if isinstance(v, bool):
+        return 'TRUE' if v else 'FALSE'
+    if isinstance(v, (int, float)):
+        return str(v)
+    return "'" + str(v).replace("'", "''") + "'"
 
 
 jutsu = MockJutsuCore()

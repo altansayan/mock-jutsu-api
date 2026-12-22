@@ -305,7 +305,7 @@ jutsu.generate('fullname',  locale='US')               # → 'James Smith'      
 #### `patronymic` — Rusça baba adı
 ```python
 jutsu.generate('patronymic', locale='RU')  # → 'Иванович'  (erkek) veya 'Ивановна' (kadın)
-jutsu.generate('patronymic', locale='TR')  # → ''           (Türkçede bu kavram yoktur)
+jutsu.generate('patronymic', locale='TR')  # → 'Петрович'  (locale ne olursa olsun Rusça; tckn gibi ulusal bir tip)
 ```
 
 #### `passport`
@@ -395,6 +395,7 @@ jutsu.generate('expiryyear')    # → '27'     (25–30)
 ```python
 jutsu.generate('balance')                    # → 12450.75   (10–50000 arası)
 jutsu.generate('balance', min=100, max=500)  # → 234.80     (özel aralık)
+jutsu.generate('balance', min=99999)         # → 120481.07  (tek taraf verilince o sınıra her zaman uyulur)
 ```
 
 ### 4.5 Banka Hesabı (IBAN / Routing)
@@ -645,7 +646,7 @@ Bu fonksiyonlar `locale` parametresine göre **farklı ülkenin formatını ve a
 | `firstname` | Türkçe isim | İngilizce | İngilizce | Almanca | Fransızca | Rusça (Kiril) |
 | `lastname` | Türkçe soyad | İngilizce | İngilizce | Almanca | Fransızca | Rusça (çekim) |
 | `fullname` | Ad Soyad (2) | Ad Soyad (2) | Ad Soyad (2) | Ad Soyad (2) | Ad Soyad (2) | Ad Baba Soyad (3) |
-| `patronymic` | `''` (boş) | `''` (boş) | `''` (boş) | `''` (boş) | `''` (boş) | Отчество |
+| `patronymic` | Отчество | Отчество | Отчество | Отчество | Отчество | Отчество |
 | `issuer` | TR banka | US banka | UK banka | DE banka | FR banka | RU banka |
 | `iban` | TR IBAN (26) | RT: routing | GB IBAN (22) | DE IBAN (22) | FR IBAN (27) | BIK: format |
 | `cardowner` | Büyük harf TR ad | US ad | UK ad | DE ad | FR ad | RU ad |
@@ -696,7 +697,7 @@ Bu fonksiyonlar `locale` parametresine göre **farklı ülkenin formatını ve a
 | `firstname` | İsim | ✅ Var | `gender`¹ | `Emre` | `mockjutsu generate firstname --locale TR` |
 | `lastname` | İsim | ✅ Var | `gender`¹ (RU) | `Yılmaz` | `mockjutsu generate lastname --locale DE` |
 | `fullname` | İsim | ✅ Var | `gender`¹ | `Emre Kaya` | `mockjutsu generate fullname --locale RU` |
-| `patronymic` | İsim | ✅ Var (sadece RU) | `gender`¹ | `Иванович` | `mockjutsu generate patronymic --locale RU` |
+| `patronymic` | İsim | Yok (her zaman Rusça) | `gender`¹ | `Иванович` | `mockjutsu generate patronymic --locale RU` |
 | `passport` | Belge | Yok | — | `P1234567` | `mockjutsu generate passport` |
 | `license` | Belge | Yok | — | `654321` | `mockjutsu generate license` |
 | `age` | Demografik | Yok | — | `34` | `mockjutsu generate age` |
@@ -768,7 +769,7 @@ Bu fonksiyonlar `locale` parametresine göre **farklı ülkenin formatını ve a
 | `product_name` | E-Commerce | Yok | — | `Wireless Headphones` | `mockjutsu generate product_name` |
 | `sku` | E-Commerce | Yok | — | `AB-123456` | `mockjutsu generate sku` |
 | `order_id` | E-Commerce | Yok | — | `ORD-A1B2C3D4E5` | `mockjutsu generate order_id` |
-| `tracking_number` | E-Commerce | Yok | `--carrier usps\|ups\|fedex` | `9400111...22digit` | `mockjutsu generate tracking_number --carrier ups` |
+| `tracking_number` | E-Commerce | Yok | `--carrier usps\|ups\|fedex\|dhl` | `9400111...22digit` | `mockjutsu generate tracking_number --carrier ups` |
 | `category` | E-Commerce | Yok | — | `Electronics` | `mockjutsu generate category` |
 | `rating` | E-Commerce | Yok | — | `4.5` | `mockjutsu generate rating` |
 | `latitude` | Location | ✅ Var | — | `39.925533` | `mockjutsu generate latitude --locale TR` |
@@ -1024,7 +1025,7 @@ jutsu.generate('tracking_number', carrier='fedex')  # → '927385968731'
 ```
 
 - **USPS**: prefix(92/94/70...) + 19 rastgele rakam + Luhn check = 22 rakam
-- **UPS**: `1Z` + 6 alfasayısal + 2 servis kodu + 7 alfasayısal + 1 check = 18 karakter
+- **UPS**: `1Z` + 6 alfasayısal + 2 servis kodu + 7 karakter + 1 check = 18 karakter (harf değeri: (ASCII−3) mod 10)
 - **FedEx**: 11 rakam + Mod-11 check = 12 rakam
 
 ### `sku` — Stok Kodu
@@ -1220,6 +1221,17 @@ mockjutsu generate private_ip
 
 ## 19. Gizlilik & Maskeleme
 
+### `mask=True` / `--mask` — Üretirken maskele
+```bash
+mockjutsu generate iban --locale DE --mask
+mockjutsu bulk tckn --count 5 --mask
+mockjutsu template tckn iban --count 3 --format csv --mask
+mockjutsu masker tckn:25123456794          # geçersiz değer veya bilinmeyen tipte çıkış kodu 1
+```
+- Belge tiplerinde (`camt053`, `mt940`, `pain001`, `sepa_mandate`, `sepa_qr`, `transaction`) içerideki her IBAN ve hesap numarası maskelenir.
+- Kuralın tanımadığı biçimdeki değer genel kuralla maskelenir (ilk 2 + son 2 karakter), açık hâliyle dönmez.
+- Bilinmeyen tip adı `UnknownDataTypeError` verir. Maskeleme kuralı olmayan tipler (ör. `product_name`) değişmeden döner.
+
 ### `tckn_masked` — Maskelenmiş T.C. Kimlik Numarası
 İlk 3 ve son 2 hane yıldızla maskelenir. KVKK uyumlu log ve UI gösterimi için.
 ```python
@@ -1301,6 +1313,16 @@ mockjutsu generate bmi
 mockjutsu generate credit_score
 mockjutsu generate dhl_tracking
 ```
+
+---
+
+### REST API — `mockjutsu start-api`
+```bash
+pip install "mockjutsu[server]"            # FastAPI + Granian
+mockjutsu start-api --port 8000            # yalnızca 127.0.0.1; ağa açmak için --host 0.0.0.0 (kimlik doğrulama yoktur)
+curl "http://localhost:8000/bulk/cardnum?network=mastercard&count=5&mask=true"
+```
+`/generate/{tip}` ve `/bulk/{tip}` aynı parametreleri alır; tanınmayan parametre 422 döner.
 
 ---
 

@@ -252,7 +252,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-port_number')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-port_number"><code class="jm">${__mockjutsu_web(port_number)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_web</code><code class="c"># Parameter 1: port_number</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-port_number"><code class="jm">${__mockjutsu_meta(port_number)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_meta</code><code class="c"># Parameter 1: port_number</code><code class="c"># Parameter 2: (not required for this function)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -260,7 +260,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-port_number')">copy</button>
   </div>
-  <div class="term-body" id="term-api-port_number"><code class="p">GET /generate/port_number</code><code class="c"># → {"type":"port_number","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/port_number?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["port_number"],"count":1}</code></div>
+  <div class="term-body" id="term-api-port_number"><code class="p">GET /generate/port_number</code><code class="c"># → {"type":"port_number","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/port_number?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["port_number"],"count":1}</code></div>
 </div>
   </div>
 

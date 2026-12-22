@@ -251,18 +251,21 @@
     "notes": "Format 0 filler is 0xF; Format 3 filler is random 0-9; len=1 invalid (too short)"
   },
   "pin_block_fmt3": {
-    "standard": "ISO 9564-1:2017 Personal Identification Number — PIN Block Format 3",
-    "reference": "https://www.iso.org/standard/67648.html",
-    "rule": "16 hex nibbles: nibble[0]=3 (format), nibble[1]=PIN_len(4-12), nibbles[2..1+PIN_len]=PIN digits(0-9), remaining=random 0-9 (not 0xF)",
+    "standard": "ISO 9564-1 — PIN block Format 3",
+    "reference": "https://en.wikipedia.org/wiki/ISO_9564 ; https://www.ibm.com/docs/en/linuxonibm/lxcc/wskc_r_appdiso3.html",
+    "rule": "16 hex nibbles: nibble[0]=3, nibble[1]=PIN length 4–C, PIN digits 0–9, every remaining fill nibble a random value A–F",
     "valid_blocks": [
-      "3412340000000000",
-      "3512345123456789"
+      "341234ABCDEFABCD",
+      "36123456FAEBDCAB",
+      "349876FFFFFFFFFF"
     ],
     "invalid_blocks": [
-      "0412340000000000",
-      "341234FFFFFFFFFF"
+      "3412340000000000",
+      "3512345123456789",
+      "0412341234FFFFFF",
+      "3312341234ABCDEF"
     ],
-    "notes": "Format 3 differs from Format 0 in format nibble (3 vs 0) and filler (0-9 vs 0xF)"
+    "notes": "Corrected 2026-12-11: the previous entry listed 0–9 fill as valid and an all-F fill as invalid — both wrong. A fill of 0–9 would make the PIN length ambiguous; that is why Format 3 uses A–F."
   },
   "ndef_uri": {
     "standard": "NFC Forum Type RTD URI Record v1.0",
@@ -878,20 +881,50 @@
     "notes": "OHLCV = Open, High, Low, Close, Volume; these invariants are fundamental market data integrity rules used by data vendors (Bloomberg, Refinitiv)"
   },
   "rvn": {
-    "standard": "Deutsche Rentenversicherung — Rentenversicherungsnummer (RVN) weighted checksum",
-    "reference": "https://www.deutsche-rentenversicherung.de/",
-    "rule": "Format: 'BB TTMMJJ L SSSC'; BB=area(2d), TTMMJJ=DOB(6d), L=letter(A-Z), SSS=serial(3d), C=check(1d); expand letter as 2-digit ordinal (A=01..Z=26); weights alternate ×2(even)/×1(odd); digit-sum products; C=total%10",
+    "standard": "Rentenversicherungsnummer (Versicherungsnummer), SGB VI §147 / VKVV",
+    "reference": "https://de.wikipedia.org/wiki/Versicherungsnummer",
+    "rule": "12 chars 'BB TTMMJJ A SS P': area(2) + birth date(6) + initial of birth surname(1) + serial(2, 00–49 m / 50–99 f/d) + check(1). Letter → 2-digit alphabet position; weights 2,1,2,5,7,1,2,1,2,1,2,1; sum of digit sums of products; P = sum mod 10.",
     "valid_examples": [
-      "65 071119 C 1004"
+      "15 070649 C 103"
     ],
     "algorithm_trace": {
-      "input": "65071119C100",
-      "expanded": "6507111903100",
-      "weights_pattern": "even positions ×2, odd positions ×1",
-      "digit_sum_formula": "for n=digit×weight: n//10 + n%10",
-      "total": 34,
-      "check": 4
+      "input": "15070649C10",
+      "expanded": "150706490310",
+      "weights": [
+        2,
+        1,
+        2,
+        5,
+        7,
+        1,
+        2,
+        1,
+        2,
+        1,
+        2,
+        1
+      ],
+      "digit_sums": [
+        2,
+        5,
+        0,
+        8,
+        0,
+        6,
+        8,
+        9,
+        0,
+        3,
+        2,
+        0
+      ],
+      "total": 43,
+      "check": 3
     },
-    "notes": "Area 65=Baden-Württemberg/Bayern border; C=3rd letter → 03; expanded=13 chars; total=34; check=4; format output: '65 071119 C 1004'"
+    "invalid_examples": [
+      "65 071119 C 1004",
+      "15 070649 C 104"
+    ],
+    "notes": "Corrected 2026-12-11: the previous vector '65 071119 C 1004' (13 chars, alternating 2/1 weights) was fabricated from the generator's own wrong algorithm."
   }
 }

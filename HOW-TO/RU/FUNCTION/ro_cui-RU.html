@@ -252,7 +252,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-ro_cui')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-ro_cui"><code class="jm">${__mockjutsu_intl_ids(ro_cui)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intl_ids</code><code class="c"># Parameter 1: ro_cui</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intl_ids(ro_cui,mask)}</code></div>
+  <div class="term-body" id="term-jm-ro_cui"><code class="jm">${__mockjutsu_intlids(ro_cui)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_intlids</code><code class="c"># Parameter 1: ro_cui</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_intlids(ro_cui,mask)}</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -260,7 +260,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-ro_cui')">copy</button>
   </div>
-  <div class="term-body" id="term-api-ro_cui"><code class="p">GET /generate/ro_cui</code><code class="c"># → {"type":"ro_cui","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/ro_cui?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["ro_cui"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/ro_cui?mask=true</code><code class="p">GET /bulk/ro_cui?count=5&mask=true</code></div>
+  <div class="term-body" id="term-api-ro_cui"><code class="p">GET /generate/ro_cui</code><code class="c"># → {"type":"ro_cui","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/ro_cui?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["ro_cui"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/ro_cui?mask=true</code><code class="p">GET /bulk/ro_cui?count=5&mask=true</code></div>
 </div>
   </div>
 

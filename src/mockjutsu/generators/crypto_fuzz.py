@@ -13,6 +13,7 @@ Supported types:
 Zero external dependencies: base64, hashlib, hmac, json, random, time, uuid (stdlib only).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import base64
 import hashlib
 import hmac
@@ -230,4 +231,4 @@ class CryptoFuzzGenerator:
             return generate_jwt_attack()
         if data_type == 'asn1_fuzz':
             return generate_asn1_fuzz()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

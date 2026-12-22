@@ -14,6 +14,7 @@ Zero external dependencies: hashlib, secrets (stdlib) + keccak256 / base58 from
 the existing crypto module (already in this package, not a third-party lib).
 """
 
+from mockjutsu.errors import UnknownDataTypeError
 import hashlib
 import json
 import secrets
@@ -225,4 +226,4 @@ class WalletGenerator:
             return generate_btc_wallet()
         if data_type == 'sol_wallet':
             return generate_sol_wallet()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")

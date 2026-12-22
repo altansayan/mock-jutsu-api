@@ -203,14 +203,15 @@ class TestSepaMandate:
         assert cid, f"No Creditor ID found in: {val}"
 
     def test_creditor_id_check_digits(self):
-        # Check digits: same MOD-97 as IBAN.
-        # Extract from CdtrSchmeId/Othr/Id element to avoid matching hex tokens.
+        # EPC262-08 §1.1: check digits = MOD 97-10 over national id + country + check digits;
+        # the 3-char Creditor Business Code (positions 5–7) is NOT part of the calculation.
+        # The previous test included it — the same mistake as the code — and so passed.
+        # Known vector: Deutsche Bundesbank test creditor id DE98ZZZ09999999999.
         val = jutsu.generate("sepa_mandate")
         m = re.search(r"<Othr><Id>([^<]+)</Id>", val)
         assert m, f"No Creditor ID found in: {val[:200]}"
         cid = m.group(1)
-        # Rearrange: rest + country + check digits → numeric → MOD 97 = 1
-        rearranged = cid[4:] + cid[:2] + cid[2:4]
+        rearranged = cid[7:] + cid[:2] + cid[2:4]
         numeric = "".join(str(ord(c) - 55) if c.isalpha() else c for c in rearranged)
         assert int(numeric) % 97 == 1, f"MOD-97 failed for Creditor ID: {cid}"
 
