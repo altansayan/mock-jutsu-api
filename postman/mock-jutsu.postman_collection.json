@@ -2253,7 +2253,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/cvv3?locale=TR&network=visa&mask={{mask}}",
+                  "raw": "{{baseUrl}}/generate/cvv3?locale=TR&mask={{mask}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2265,10 +2265,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "network",
-                      "value": "visa"
                     },
                     {
                       "key": "mask",
@@ -2283,7 +2279,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/cvv4?locale=TR&network=amex&mask={{mask}}",
+                  "raw": "{{baseUrl}}/generate/cvv4?locale=TR&mask={{mask}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2295,10 +2291,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "network",
-                      "value": "amex"
                     },
                     {
                       "key": "mask",
@@ -2313,7 +2305,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/pin?locale=TR&network=visa&mask={{mask}}",
+                  "raw": "{{baseUrl}}/generate/pin?locale=TR&mask={{mask}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2325,10 +2317,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "network",
-                      "value": "visa"
                     },
                     {
                       "key": "mask",
@@ -2343,7 +2331,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/expiry?locale=TR&network=visa&mask={{mask}}",
+                  "raw": "{{baseUrl}}/generate/expiry?locale=TR&mask={{mask}}",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2355,10 +2343,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "network",
-                      "value": "visa"
                     },
                     {
                       "key": "mask",
@@ -2373,7 +2357,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/expirymonth?locale=TR&network=visa",
+                  "raw": "{{baseUrl}}/generate/expirymonth?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2385,10 +2369,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "network",
-                      "value": "visa"
                     }
                   ]
                 }
@@ -2399,7 +2379,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/expiryyear?locale=TR&network=visa",
+                  "raw": "{{baseUrl}}/generate/expiryyear?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2411,10 +2391,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "network",
-                      "value": "visa"
                     }
                   ]
                 }
@@ -2507,7 +2483,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/sepa_qr?locale=TR&amount=99.90",
+                  "raw": "{{baseUrl}}/generate/sepa_qr?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2519,10 +2495,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "amount",
-                      "value": "99.90"
                     }
                   ]
                 }
@@ -2533,7 +2505,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/emv_qr_p2p?locale=TR&amount=150.00",
+                  "raw": "{{baseUrl}}/generate/emv_qr_p2p?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2545,10 +2517,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "amount",
-                      "value": "150.00"
                     }
                   ]
                 }
@@ -2559,7 +2527,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/emv_qr_atm?locale=TR&amount=500.00",
+                  "raw": "{{baseUrl}}/generate/emv_qr_atm?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2571,10 +2539,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "amount",
-                      "value": "500.00"
                     }
                   ]
                 }
@@ -2585,7 +2549,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/emv_qr_pos?locale=TR&amount=250.00&merchant=MOCK STORE&city=ISTANBUL",
+                  "raw": "{{baseUrl}}/generate/emv_qr_pos?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -2597,18 +2561,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "amount",
-                      "value": "250.00"
-                    },
-                    {
-                      "key": "merchant",
-                      "value": "MOCK STORE"
-                    },
-                    {
-                      "key": "city",
-                      "value": "ISTANBUL"
                     }
                   ]
                 }
@@ -5654,7 +5606,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/dhl_tracking?locale=TR&carrier=dhl",
+                  "raw": "{{baseUrl}}/generate/dhl_tracking?locale=TR",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -5666,10 +5618,6 @@
                     {
                       "key": "locale",
                       "value": "TR"
-                    },
-                    {
-                      "key": "carrier",
-                      "value": "dhl"
                     }
                   ]
                 }
@@ -7135,7 +7083,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/btc_address?currency=btc",
+                  "raw": "{{baseUrl}}/generate/btc_address",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -7143,12 +7091,7 @@
                     "generate",
                     "btc_address"
                   ],
-                  "query": [
-                    {
-                      "key": "currency",
-                      "value": "btc"
-                    }
-                  ]
+                  "query": []
                 }
               }
             },
@@ -7157,7 +7100,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/eth_address?currency=eth",
+                  "raw": "{{baseUrl}}/generate/eth_address",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -7165,12 +7108,7 @@
                     "generate",
                     "eth_address"
                   ],
-                  "query": [
-                    {
-                      "key": "currency",
-                      "value": "eth"
-                    }
-                  ]
+                  "query": []
                 }
               }
             },
@@ -8619,7 +8557,7 @@
               "request": {
                 "method": "GET",
                 "url": {
-                  "raw": "{{baseUrl}}/generate/ai_sparse_vector?dims=10000&nnz=128",
+                  "raw": "{{baseUrl}}/generate/ai_sparse_vector?dims=1000&nnz=50",
                   "host": [
                     "{{baseUrl}}"
                   ],
@@ -8630,11 +8568,11 @@
                   "query": [
                     {
                       "key": "dims",
-                      "value": "10000"
+                      "value": "1000"
                     },
                     {
                       "key": "nnz",
-                      "value": "128"
+                      "value": "50"
                     }
                   ]
                 }
@@ -9226,7 +9164,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"schema_map\": {\n    \"citizen_id\": \"tckn\",\n    \"full_name\": \"fullname\",\n    \"email\": \"email\",\n    \"phone\": \"phone\",\n    \"iban\": \"iban\",\n    \"card_number\": \"cardnum\"\n  },\n  \"count\": 10,\n  \"locale\": \"TR\",\n  \"format\": \"json\",\n  \"table\": \"customers\"\n}"
+              "raw": "{\n  \"schema\": {\n    \"citizen_id\": \"tckn\",\n    \"full_name\": \"fullname\",\n    \"email\": \"email\",\n    \"phone\": \"phone\",\n    \"iban\": \"iban\",\n    \"card_number\": \"cardnum\"\n  },\n  \"count\": 10,\n  \"locale\": \"TR\",\n  \"format\": \"json\",\n  \"table\": \"customers\"\n}"
             }
           }
         },
@@ -9251,7 +9189,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"schema_map\": {\n    \"tx_id\": \"uuid\",\n    \"iban\": \"iban\",\n    \"amount\": \"balance\",\n    \"swift\": \"swift\",\n    \"ts\": \"timestamp\"\n  },\n  \"count\": 50,\n  \"locale\": \"TR\",\n  \"format\": \"csv\",\n  \"table\": \"transactions\"\n}"
+              "raw": "{\n  \"schema\": {\n    \"tx_id\": \"uuid\",\n    \"iban\": \"iban\",\n    \"amount\": \"balance\",\n    \"swift\": \"swift\",\n    \"ts\": \"timestamp\"\n  },\n  \"count\": 50,\n  \"locale\": \"TR\",\n  \"format\": \"csv\",\n  \"table\": \"transactions\"\n}"
             }
           }
         },
@@ -9276,7 +9214,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"schema_map\": {\n    \"id\": \"uuid\",\n    \"username\": \"username\",\n    \"email\": \"email\",\n    \"phone\": \"phone\",\n    \"created_at\": \"timestamp\"\n  },\n  \"count\": 100,\n  \"locale\": \"TR\",\n  \"format\": \"sql\",\n  \"table\": \"users\"\n}"
+              "raw": "{\n  \"schema\": {\n    \"id\": \"uuid\",\n    \"username\": \"username\",\n    \"email\": \"email\",\n    \"phone\": \"phone\",\n    \"created_at\": \"timestamp\"\n  },\n  \"count\": 100,\n  \"locale\": \"TR\",\n  \"format\": \"sql\",\n  \"table\": \"users\"\n}"
             }
           }
         }

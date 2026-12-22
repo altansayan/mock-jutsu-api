@@ -78,10 +78,7 @@ LOCALE_TYPES = {
     "url","domain",
 }
 
-NETWORK_TYPES = {"cardnum","cvv3","cvv4","pin","expiry","expirymonth","expiryyear"}
-CURRENCY_TYPES = {"btc_address","eth_address","crypto_address","tx_hash"}
-CARRIER_TYPES = {"tracking_number","dhl_tracking"}
-ALGORITHM_TYPES = {"hash"}
+CURRENCY_TYPES = {"crypto_address","tx_hash"}
 MASK_TYPES = {
     "tckn","ssn","nin","passport","license","iban","cardnum","cvv3","cvv4","pin",
     "expiry","balance","email","phone","address_full","fullname","birthdate",
@@ -104,31 +101,18 @@ EXTRA_PARAMS = {
     "mnemonic":       [("words", "12")],
     "ai_embedding":   [("dims", "1536")],
     "ai_vector":      [("dims", "384")],
-    "ai_sparse_vector": [("dims", "10000"), ("nnz", "128")],
+    "ai_sparse_vector": [("dims", "1000"), ("nnz", "50")],
     "signature":      [("secret", "ninja"), ("payload", "mock")],
     "date_between":   [("start", "2020-01-01"), ("end", "2025-12-31")],
     "forex_rate":     [("pair", "EURUSD")],
     "balance":        [("min", "100"), ("max", "50000")],
     "age":            [("min", "18"), ("max", "65")],
     "cardnum":        [("network", "visa")],
-    "cvv3":           [("network", "visa")],
-    "cvv4":           [("network", "amex")],
-    "pin":            [("network", "visa")],
-    "expiry":         [("network", "visa")],
-    "expirymonth":    [("network", "visa")],
-    "expiryyear":     [("network", "visa")],
-    "btc_address":    [("currency", "btc")],
-    "eth_address":    [("currency", "eth")],
     "tracking_number":[("carrier", "fedex")],
-    "dhl_tracking":   [("carrier", "dhl")],
     "firstname":      [("gender", "male")],
     "lastname":       [("gender", "female")],
     "fullname":       [("gender", "male")],
     "patronymic":     [("gender", "male")],
-    "emv_qr_pos":     [("amount", "250.00"), ("merchant", "MOCK STORE"), ("city", "ISTANBUL")],
-    "emv_qr_p2p":     [("amount", "150.00")],
-    "emv_qr_atm":     [("amount", "500.00")],
-    "sepa_qr":        [("amount", "99.90")],
 }
 
 LOCALE_DEFAULT = {
@@ -155,14 +139,8 @@ def make_request(name: str, cat: str) -> dict:
     if clean in EXTRA_PARAMS:
         for k, v in EXTRA_PARAMS[clean]:
             params.append({"key": k, "value": str(v)})
-    elif clean in NETWORK_TYPES:
-        params.append({"key": "network", "value": "visa"})
     elif clean in CURRENCY_TYPES:
         params.append({"key": "currency", "value": "btc"})
-    elif clean in CARRIER_TYPES:
-        params.append({"key": "carrier", "value": "usps"})
-    elif clean in ALGORITHM_TYPES:
-        params.append({"key": "algorithm", "value": "sha256"})
 
     # mask variant — use collection variable {{mask}} (default false, toggle once for all)
     if clean in MASK_TYPES:
@@ -324,7 +302,7 @@ STATIC_FOLDERS = [
                     "method": "POST",
                     "url": {"raw": f"{BASE}/export", "host": [BASE], "path": ["export"]},
                     "header": [{"key": "Content-Type", "value": "application/json"}],
-                    "body": {"mode": "raw", "raw": json.dumps({"schema_map": {"citizen_id":"tckn","full_name":"fullname","email":"email","phone":"phone","iban":"iban","card_number":"cardnum"}, "count": 10, "locale": "TR", "format": "json", "table": "customers"}, indent=2)},
+                    "body": {"mode": "raw", "raw": json.dumps({"schema": {"citizen_id":"tckn","full_name":"fullname","email":"email","phone":"phone","iban":"iban","card_number":"cardnum"}, "count": 10, "locale": "TR", "format": "json", "table": "customers"}, indent=2)},
                 },
             },
             {
@@ -333,7 +311,7 @@ STATIC_FOLDERS = [
                     "method": "POST",
                     "url": {"raw": f"{BASE}/export", "host": [BASE], "path": ["export"]},
                     "header": [{"key": "Content-Type", "value": "application/json"}],
-                    "body": {"mode": "raw", "raw": json.dumps({"schema_map": {"tx_id":"uuid","iban":"iban","amount":"balance","swift":"swift","ts":"timestamp"}, "count": 50, "locale": "TR", "format": "csv", "table": "transactions"}, indent=2)},
+                    "body": {"mode": "raw", "raw": json.dumps({"schema": {"tx_id":"uuid","iban":"iban","amount":"balance","swift":"swift","ts":"timestamp"}, "count": 50, "locale": "TR", "format": "csv", "table": "transactions"}, indent=2)},
                 },
             },
             {
@@ -342,7 +320,7 @@ STATIC_FOLDERS = [
                     "method": "POST",
                     "url": {"raw": f"{BASE}/export", "host": [BASE], "path": ["export"]},
                     "header": [{"key": "Content-Type", "value": "application/json"}],
-                    "body": {"mode": "raw", "raw": json.dumps({"schema_map": {"id":"uuid","username":"username","email":"email","phone":"phone","created_at":"timestamp"}, "count": 100, "locale": "TR", "format": "sql", "table": "users"}, indent=2)},
+                    "body": {"mode": "raw", "raw": json.dumps({"schema": {"id":"uuid","username":"username","email":"email","phone":"phone","created_at":"timestamp"}, "count": 100, "locale": "TR", "format": "sql", "table": "users"}, indent=2)},
                 },
             },
         ],
@@ -374,8 +352,10 @@ collection = {
     "item": STATIC_FOLDERS,
 }
 
-out = "postman/mock-jutsu.postman_collection.json"
-with open(out, "w", encoding="utf-8") as f:
-    json.dump(collection, f, indent=2, ensure_ascii=False)
+OUT = ("postman/mock-jutsu.postman_collection.json",
+       ".postman/collections/mock-jutsu.postman_collection.json")
+for out in OUT:
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(collection, f, indent=2, ensure_ascii=False)
 
-print(f"OK: {out} generated - {total} types across {len(folders)} category folders")
+print(f"OK: {', '.join(OUT)} generated - {total} types across {len(folders)} category folders")
