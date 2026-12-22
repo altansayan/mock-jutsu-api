@@ -143,7 +143,7 @@ Mock Jutsu isn't just a set of custom functions — it's an **officially listed 
 ${__mockjutsu_identity(tckn|TR)}                  → 46396909916
 ${__mockjutsu_financial(iban|DE)}                 → DE89370400440532013000
 ${__mockjutsu_financial(cardnum:visa|TR|mask)}    → 4155 56** **** 3399
-${__mockjutsu_contact(email|US)}                  → john.doe@example.com
+${__mockjutsu_comm(email|US)}                  → john.doe@example.com
 ```
 
 → **[mock-jutsu-jmeter on GitHub](https://github.com/altansayan/mock-jutsu-jmeter)** · [Official Plugin Page](https://jmeter-plugins.org/?search=mock-jutsu) · [Download JAR v1.1.1](https://github.com/altansayan/mock-jutsu-jmeter/releases/tag/v1.1.1)
@@ -176,10 +176,12 @@ Once running:
 If you have the Python package installed, you can also spin up the API directly via CLI — no Docker needed.
 
 ```bash
-$ mockjutsu start-api --port 8000
+$ pip install "mockjutsu[server]"        # FastAPI + Granian
+$ mockjutsu start-api --port 8000        # listens on 127.0.0.1; --host 0.0.0.0 opens it to the network (no authentication!)
 ```
 ```http
 GET http://localhost:8000/generate/cardnum?network=visa
+GET http://localhost:8000/bulk/cardnum?network=visa&count=50&mask=true
 GET http://localhost:8000/profile?locale=DE&count=3
 
 # Interactive Swagger UI automatically available at http://localhost:8000/docs

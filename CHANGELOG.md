@@ -64,6 +64,34 @@ Other:
 - `password_hash`: bcrypt salt/hash padding bits valid. `x509_cert`: CA/B Forum validity limits (SC-081).
 - `useragent`, `ipv6`, `block_hash`, `nfc_tag`, `rfid_uid`, `pcap_hex` (IP/TCP checksums), `signature`, `color`.
 
+### Fixed — outside-in audit (2026-12-22)
+Masking (**values that used to stay readable are now masked**):
+- `camt053`, `mt940`, `pain001`, `sepa_mandate`, `sepa_qr`, `transaction`: every IBAN and ACC account number inside the document.
+- `fhir_patient`: list-valued `given` names and `birthDate`; `mrz_*`: every run of 4+ characters; `birthdate` in `14.05.1990` layout.
+- **Fails closed:** a value the rule does not recognise is masked generically, a crashing rule returns only `*`,
+  an unknown type name raises `UnknownDataTypeError` (all three returned the clear value).
+- CLI `template --format csv|sql --mask` ignored `--mask`. CLI `masker` exits with code 1 on invalid input.
+
+Parameters:
+- One-sided ranges keep the given side: `balance` (min only / max only), `age`, `date_between`. `NaN` / infinity rejected.
+- `pain001`, `sepa_mandate`: debtor account and BIC follow the locale (DE, FR, UK); a BIC's country always matches its IBAN.
+- `patronymic`: returned an empty string for every locale but RU; now a Russian patronymic everywhere, like other national types.
+- `tracking_number` (UPS): check digit was wrong (letters count as (ASCII−3) mod 10); verified with published tracking numbers.
+- REST: `/bulk` of `start-api` ignored every parameter except `count` and `locale` (`network=mastercard` returned Visa).
+  Both apps now share one parameter list for `/generate` and `/bulk`, add `description`, `strict`, `prefix`, `mask`,
+  and answer 422 to an unknown query parameter.
+- CLI `bulk` accepts the same options as `generate`; new `--description` (icd10) and `--strict` (swift_mt103, pain001, sepa_mandate).
+
+Server:
+- `mockjutsu start-api` crashed on every install (it imported uvicorn, which is not a dependency). It runs on Granian now,
+  listens on 127.0.0.1 by default (`--host` to change) and names the missing extra: `pip install "mockjutsu[server]"`.
+
+Tests:
+- `tests/spec/param_cases.py`: every parameter of every type with an expectation written from the request or the standard,
+  run against core, CLI, both REST apps and — through `port_check.py --params` — the Java library and the JMeter plugin.
+- `port_check.py` failed to fail: types a port could not generate were printed as "unsupported" with exit code 0.
+  It now also compares the ports' masking with this package.
+
 ### Tests that could not fail — fixed
 - New `tests/test_spec_rules.py` + `tests/spec/`: 330+ rules written from the standards (source on every rule)
   run against all 390 types × 6 locales; a new type without rules fails CI.

@@ -86,11 +86,11 @@ _JMETER_FN_MAP = {
     "Wallet":            "__mockjutsu_wallet",
     "AI Vector":         "__mockjutsu_ai",
     "OIDC":              "__mockjutsu_oidc",
-    "BankStatement":     "__mockjutsu_bank_statement",
+    "BankStatement":     "__mockjutsu_bankstatement",
     "EDI":               "__mockjutsu_edi",
-    "EventSourcing":     "__mockjutsu_event_sourcing",
+    "EventSourcing":     "__mockjutsu_eventsourcing",
     "Telemetry":         "__mockjutsu_telemetry",
-    "CryptoFuzz":        "__mockjutsu_crypto_fuzz",
+    "CryptoFuzz":        "__mockjutsu_cryptofuzz",
     "MRZ":               "__mockjutsu_mrz",
     "OHLCV":             "__mockjutsu_ohlcv",
     "NMEA":              "__mockjutsu_nmea",
@@ -100,9 +100,9 @@ _JMETER_FN_MAP = {
     "EInvoice":          "__mockjutsu_ubl",
     "Automotive":        "__mockjutsu_automotive",
     "TLE":               "__mockjutsu_tle",
-    "PenTest":           "__mockjutsu_pentest",
-    "Web":               "__mockjutsu_web",
-    "IntlIDs":           "__mockjutsu_intl_ids",
+    "PenTest":           "__mockjutsu_cryptofuzz",
+    "Web":               "__mockjutsu_meta",
+    "IntlIDs":           "__mockjutsu_intlids",
 }
 
 # Types that accept a :qualifier in JMeter syntax: type:qualifier
@@ -110,7 +110,7 @@ _JMETER_FN_MAP = {
 _JMETER_QUALIFIER_MAP: dict[str, tuple[str, str]] = {
     # Financial
     "cardnum":          ("visa",                  "visa|mc|amex|troy|mir|jcb|discover|unionpay|maestro"),
-    "balance":          ("100|5000",              "min|max (float)"),
+    "balance":          ("100..5000",             "min..max (float)"),
     "3ds_eci":          ("visa",                  "visa|mc|amex|jcb"),
     # Identity
     "tckn":             ("5",                     "prefix string"),
@@ -135,11 +135,11 @@ _JMETER_QUALIFIER_MAP: dict[str, tuple[str, str]] = {
     # AiVector
     "ai_embedding":     ("128",                   "dimensions (int)"),
     "ai_vector":        ("64",                    "dimensions (int)"),
-    "ai_sparse_vector": ("64|16",                 "dims|nnz (int)"),
+    "ai_sparse_vector": ("64..16",                "dims..nnz (int)"),
     # E-Commerce
     "tracking_number":  ("fedex",                 "fedex|ups|usps|dhl"),
     # Datetime
-    "date_between":     ("2020-01-01|2024-12-31", "start|end (YYYY-MM-DD)"),
+    "date_between":     ("2020-01-01..2024-12-31", "start..end (YYYY-MM-DD)"),
     # ReverseRegex
     "reverse_regex":     ("[A-Z]{3}\\d{4}",        "regex pattern"),
 }
