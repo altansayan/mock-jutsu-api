@@ -11,6 +11,7 @@ from typing import Optional
 from fastapi import Query, Request
 
 from mockjutsu.errors import InvalidParameterError
+from mockjutsu.generators.reverse_regex import needs_matching
 
 
 def generator_params(
@@ -47,6 +48,10 @@ def generator_params(
         "secret": secret, "payload": payload, "format": format, "start": start, "end": end,
         "pair": pair, "description": description, "strict": strict, "mask": mask,
     }
+    if pattern is not None and needs_matching(pattern):   # one request could block a worker for hours
+        raise InvalidParameterError(
+            "pattern: lookarounds, backreferences, flags, inner anchors and possessive or atomic groups "
+            "are available in Python and on the command line only")
     unknown = sorted(set(request.query_params) - set(given) - _endpoint_params(request))
     if unknown:
         raise InvalidParameterError(

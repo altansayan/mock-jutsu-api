@@ -890,7 +890,7 @@ def _(v, loc, kw):
         y, m, dd = d["17"][:2], d["17"][2:4], d["17"][4:]
         if not 1 <= int(m) <= 12 or int(dd) > 31:
             return f"(17) {d['17']}"
-    if "10" in d and (len(d["10"]) > 20 or not re.fullmatch(r"[!\"%-?A-Z_a-z]+", d["10"])):
+    if "10" in d and (len(d["10"]) > 20 or not re.fullmatch(r"[!\"%&'()*+,\-./0-9:;<=>?A-Z_a-z]+", d["10"])):
         return f"(10) {d['10']}"
     return None
 

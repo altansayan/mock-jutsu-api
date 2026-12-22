@@ -30,7 +30,8 @@ values come from the standard, not from Mock Jutsu's own tables.
 
 ### Added
 - `from mockjutsu import jutsu`, `mockjutsu --version`, type marker `py.typed`.
-- `reverse_regex`: backreferences, conditionals, lookarounds.
+- `reverse_regex`: backreferences, conditionals, lookarounds (Python and CLI; the REST API answers 422 for them,
+  because matching a hostile pattern could block the server).
 - `export(excel_safe=True)` / `--excel-safe` for CSV files opened in a spreadsheet.
 
 ### Fixed

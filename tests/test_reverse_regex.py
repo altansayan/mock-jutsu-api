@@ -140,3 +140,25 @@ class TestSpecialConstructs:
     def test_unsatisfiable_pattern_raises(self, pattern):
         with pytest.raises(InvalidParameterError):
             jutsu.generate("reverse_regex", pattern=pattern)
+
+    @pytest.mark.parametrize("pattern", [
+        r"^[A-Z]{3}\d{4}$", r"(?:cat|dog|)s?", r"([a-f]{2}:){5}[a-f]{2}", r"[^\d\s]{6}", r"[^abc]x*?", r"\W\S\D.\s",
+        r"(ab|a)(bc|c)?", r"(?P<y>20\d\d)-(0[1-9]|1[0-2])", r"[а-я]{5}",
+    ])
+    def test_regular_pattern_matches_by_construction(self, pattern):
+        """These are returned without a re.fullmatch check, so the check happens here."""
+        from mockjutsu.generators.reverse_regex import needs_matching
+        assert not needs_matching(pattern)
+        for _ in range(200):
+            assert re.fullmatch(pattern, jutsu.generate("reverse_regex", pattern=pattern))
+
+    @pytest.mark.parametrize("pattern", [r"a(?=b)", r"(a)\1", r"(a)?(?(1)b|c)", r"\bfoo", r"a^b", r"(?i)[^a]", r"(?i:[^a])", r"(^a|b)"])
+    def test_other_patterns_are_checked(self, pattern):
+        from mockjutsu.generators.reverse_regex import needs_matching
+        assert needs_matching(pattern)
+
+    def test_catastrophic_but_regular_pattern_is_fast(self):
+        import time
+        start = time.perf_counter()
+        jutsu.generate("reverse_regex", pattern=r"(?:([a]+)+c|a+b){20}")
+        assert time.perf_counter() - start < 1

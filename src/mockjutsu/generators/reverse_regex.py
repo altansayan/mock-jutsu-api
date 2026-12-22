@@ -3,8 +3,12 @@ mock-jutsu — Reverse Regex Generator
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 
 Parses a regex pattern into an AST via Python stdlib sre_parse and generates
-a random string for it. Every result is checked with re.fullmatch before it is
-returned; a pattern that cannot be satisfied raises InvalidParameterError.
+a random string for it. Regular constructs match by construction. The others
+(lookarounds, backreferences, flags ...) are checked with re.fullmatch before the
+result is returned; a pattern that cannot be satisfied raises InvalidParameterError.
+
+re.fullmatch can backtrack for hours on a hostile pattern and cannot be interrupted, so
+servers must only accept patterns for which ``needs_matching`` is False.
 
 Zero external dependencies: uses only sre_parse / sre_constants (stdlib).
 
@@ -49,6 +53,7 @@ _NON_SPACE = [c for c in _PRINTABLE if True]  # printable non-space chars
 
 _MAX_ATTEMPTS = 500      # tries for patterns with lookarounds before giving up
 _MAX_OUTPUT = 10_000     # characters; protects against patterns like \d{100000000}
+_MAX_STEPS = 100_000     # AST nodes visited; protects against nested repeats of nothing: (((){999}){999}){999}
 _MAX_UNBOUNDED = 8  # cap for *, +, {n,} quantifiers with no upper bound
 
 # ── Preset patterns used when no pattern is supplied ─────────────────────────
@@ -69,6 +74,11 @@ _PRESETS = [
 
 # ── Core generation functions ─────────────────────────────────────────────────
 
+class _Groups(dict):
+    """What each capturing group produced, and how many nodes were visited."""
+    steps = 0
+
+
 def _gen_sequence(nodes, groups) -> str:
     out = []
     size = 0
@@ -85,6 +95,9 @@ _REPEATS = {SC.MAX_REPEAT, SC.MIN_REPEAT, getattr(SC, 'POSSESSIVE_REPEAT', None)
 
 def _gen_node(node, groups) -> str:
     """Text for one AST node; ``groups`` holds what each capturing group produced (for backreferences)."""
+    groups.steps += 1
+    if groups.steps > _MAX_STEPS:
+        raise InvalidParameterError("Regex pattern repeats too often")
     op, av = node
 
     if op == SC.LITERAL:
@@ -104,7 +117,7 @@ def _gen_node(node, groups) -> str:
         if lo > _MAX_OUTPUT:
             raise InvalidParameterError(f"Regex pattern produces more than {_MAX_OUTPUT} characters")
         count = random.randint(lo, lo + _MAX_UNBOUNDED if hi == SC.MAXREPEAT else min(hi, lo + _MAX_UNBOUNDED))
-        return _gen_sequence([n for _ in range(count) for n in sub], groups)
+        return _gen_sequence((n for _ in range(count) for n in sub), groups)
 
     if op == SC.SUBPATTERN:
         # av = (group_id, add_flags, del_flags, pattern); group_id is None for (?:...)
@@ -175,6 +188,43 @@ def _cat_pool(cat) -> list:
     return _map.get(cat, _WORD)
 
 
+def _is_regular(nodes) -> bool:
+    """True if whatever _gen_sequence builds for these nodes matches them."""
+    for op, av in nodes:
+        if op in (SC.MAX_REPEAT, SC.MIN_REPEAT):
+            ok = _is_regular(av[2])
+        elif op == SC.SUBPATTERN:
+            ok = not av[1] and not av[2] and _is_regular(av[3])
+        elif op == SC.BRANCH:
+            ok = all(_is_regular(branch) for branch in av[1])
+        else:
+            ok = op in (SC.LITERAL, SC.NOT_LITERAL, SC.ANY, SC.IN)
+        if not ok:
+            return False
+    return True
+
+
+def _parse(pattern: str):
+    try:
+        return sre_parse.parse(pattern), re.compile(pattern)
+    except Exception:
+        raise InvalidParameterError(f"Invalid regex pattern {pattern!r}") from None
+
+
+def _needs_matching(parsed, compiled) -> bool:
+    nodes = list(parsed)
+    if nodes and nodes[0] == (SC.AT, SC.AT_BEGINNING):
+        nodes = nodes[1:]
+    if nodes and nodes[-1] == (SC.AT, SC.AT_END):
+        nodes = nodes[:-1]
+    return bool(compiled.flags & ~re.UNICODE) or not _is_regular(nodes)
+
+
+def needs_matching(pattern: str) -> bool:
+    """True if results must be checked with re.fullmatch, whose running time has no limit."""
+    return _needs_matching(*_parse(pattern))
+
+
 def generate_reverse_regex(pattern: str | None = None) -> str:
     """Generate a random string matching the given regex pattern.
 
@@ -183,13 +233,11 @@ def generate_reverse_regex(pattern: str | None = None) -> str:
     """
     if pattern is None:
         pattern = random.choice(_PRESETS)[0]
-    try:
-        parsed = sre_parse.parse(pattern)
-        compiled = re.compile(pattern)
-    except Exception:
-        raise InvalidParameterError(f"Invalid regex pattern {pattern!r}") from None
+    parsed, compiled = _parse(pattern)
+    if not _needs_matching(parsed, compiled):
+        return _gen_sequence(parsed, _Groups())
     for _ in range(_MAX_ATTEMPTS):
-        text = _gen_sequence(parsed, {})
+        text = _gen_sequence(parsed, _Groups())
         if compiled.fullmatch(text):
             return text
     raise InvalidParameterError(f"Could not generate a full match for regex pattern {pattern!r}")

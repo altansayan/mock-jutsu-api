@@ -31,7 +31,10 @@ jobs:
       run: |
         python -m pip install --upgrade pip
         pip install pipx
-        pipx ensurepath
+        # private directories: pipx refuses the shared /opt/pipx of GitHub's Ubuntu runners
+        echo "PIPX_HOME=$RUNNER_TEMP/pipx" >> "$GITHUB_ENV"
+        echo "PIPX_BIN_DIR=$RUNNER_TEMP/pipx-bin" >> "$GITHUB_ENV"
+        echo "$RUNNER_TEMP/pipx-bin" >> "$GITHUB_PATH"
 
     - name: Install mockjutsu via pipx
       run: pipx install .

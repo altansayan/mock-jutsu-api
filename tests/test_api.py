@@ -421,6 +421,9 @@ class TestLimits:
         "/generate/ai_embedding?dims=3000000", "/generate/ai_sparse_vector?nnz=3000000",
         "/bulk/uuid?count=1001", "/profile?count=101", "/company?count=0",
         "/generate/reverse_regex?pattern=" + "a" * 201,
+        # each of these used to block a worker: exponential backtracking, nested empty repeats
+        "/generate/reverse_regex?pattern=(a%2B)%2B(?=x)c", "/bulk/reverse_regex?pattern=(?:a|a){28}(?!b)b",
+        "/generate/reverse_regex?pattern=(a%2B)%2B%5C1b", "/generate/reverse_regex?pattern=(((){9999}){9999}){9999}",
     ])
     def test_oversized_request_is_422(self, url):
         r = client.get(url)
