@@ -1,7 +1,7 @@
 {
   "name": "Mock Jutsu",
   "short_name": "MockJutsu",
-  "description": "Algorithmic mock data engine — 390+ types, 6 locales, real checksums. Zero dependencies.",
+  "description": "Algorithmic mock data engine — 390+ types, 6 locales, real checksums. Pure Python algorithms.",
   "start_url": "/mock-jutsu-api/",
   "scope": "/mock-jutsu-api/",
   "display": "standalone",

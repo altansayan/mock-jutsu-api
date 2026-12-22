@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate bulk"
+          "text": "mockjutsu bulk tckn --count 10"
         }
       ]
     }
@@ -223,7 +223,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
 <p>Die technische Stärke von bulk liegt in seiner Flexibilität und nahtlosen Integration in das bestehende Ökosystem von mock-jutsu. Anstatt auf einen festen Datentyp beschränkt zu sein, unterstützt dieser Befehl sämtliche verfügbaren Generierungs-Flags wie Netzwerkparameter, Währungsformate oder lokalisierte Informationen. Intern nutzt mock-jutsu optimierte Iterationsalgorithmen, um die gewünschte Anzahl an Werten performant zu erzeugen. Dabei wird sichergestellt, dass die generierten Testdaten den definierten Standards und Formaten entsprechen, was besonders bei der Simulation von realistischen Datenströmen in Microservices oder Cloud-Umgebungen von großem Vorteil ist.</p>
 
-<p>Ein wesentlicher Vorteil für Entwickler ist die konsistente Syntax über verschiedene Plattformen hinweg. Während der Befehl in der Kommandozeile mittels mockjutsu generate bulk aufgerufen wird, lässt er sich in Python-Skripten ebenso einfach über jutsu.generate('bulk') einbinden. Sogar für Lasttests in JMeter steht mit der entsprechenden Syntax eine direkte Integrationsmöglichkeit bereit. Diese Vielseitigkeit erlaubt es Teams, dieselbe Logik für die Erstellung von Mock-Daten in der lokalen Entwicklung, in CI/CD-Pipelines und in automatisierten Performance-Tests zu verwenden, was die Fehleranfälligkeit reduziert und die Testabdeckung signifikant erhöht.</p>
+<p>Ein wesentlicher Vorteil für Entwickler ist die konsistente Syntax über verschiedene Plattformen hinweg. Während der Befehl in der Kommandozeile mittels mockjutsu bulk tckn aufgerufen wird, lässt er sich in Python-Skripten ebenso einfach über jutsu.bulk('tckn', count=10) einbinden. Sogar für Lasttests in JMeter steht mit der entsprechenden Syntax eine direkte Integrationsmöglichkeit bereit. Diese Vielseitigkeit erlaubt es Teams, dieselbe Logik für die Erstellung von Mock-Daten in der lokalen Entwicklung, in CI/CD-Pipelines und in automatisierten Performance-Tests zu verwenden, was die Fehleranfälligkeit reduziert und die Testabdeckung signifikant erhöht.</p>
 
 <p>In praktischen Testszenarien glänzt die Funktion vor allem dann, wenn große Mengen an validen, aber anonymisierten Informationen benötigt werden. Durch die Unterstützung von Parametern wie --locale lassen sich beispielsweise länderspezifische Testdaten für globale Anwendungen im Handumdrehen skalieren. Dies spart nicht nur wertvolle Zeit bei der Testvorbereitung, sondern schützt auch die Privatsphäre, da keine echten Produktionsdaten verwendet werden müssen. Mit mock-jutsu und dem bulk-Kommando erhalten Teams ein Werkzeug, das die Brücke zwischen einfacher Datenattrappe und komplexem Datensatz schlägt und so die Qualitätssicherung auf ein neues Level hebt.</p></div>
 
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-bulk')">copy</button>
   </div>
-  <div class="term-body" id="term-py-bulk"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('bulk', locale='TR')</code><code class="py">jutsu.bulk('bulk', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['bulk'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('bulk', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-bulk"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.bulk('tckn', count=10, locale='TR')</code><code class="py">jutsu.bulk('cardnum', count=5, network='mastercard', mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-bulk')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-bulk"><code class="jm">${__mockjutsu(bulk,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: bulk</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(bulk,DE)}</code></div>
+  <div class="term-body" id="term-jm-bulk"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-bulk')">copy</button>
   </div>
-  <div class="term-body" id="term-api-bulk"><code class="p">GET /generate/bulk?locale=TR</code><code class="c"># → {"type":"bulk","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/bulk?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["bulk"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-bulk"><code class="p">GET /bulk/tckn?count=10&locale=TR</code><code class="p">GET /bulk/cardnum?count=5&network=mastercard&mask=true</code></div>
 </div>
   </div>
 

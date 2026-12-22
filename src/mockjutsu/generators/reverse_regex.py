@@ -3,7 +3,8 @@ mock-jutsu — Reverse Regex Generator
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 
 Parses a regex pattern into an AST via Python stdlib sre_parse and generates
-a random string that matches the pattern — 100% match guaranteed.
+a random string for it. Every result is checked with re.fullmatch before it is
+returned; a pattern that cannot be satisfied raises InvalidParameterError.
 
 Zero external dependencies: uses only sre_parse / sre_constants (stdlib).
 
@@ -17,6 +18,9 @@ Supported constructs:
   BRANCH            — 'a|b|c'
   AT anchors        — '^', '$' (produce no characters)
   NOT_LITERAL       — '[^x]' single-char negation
+  GROUPREF          — '(a|b)-\\1', '(?P<x>..)(?P=x)', '(a)?(?(1)b|c)' (backreferences, conditionals)
+  Lookarounds       — '(?=..)', '(?!..)', '(?<=..)', '(?<!..)', '\\b': satisfied by retrying
+  Atomic/possessive — '(?>a+)', 'a++' (Python 3.11+)
 """
 
 try:
@@ -27,6 +31,7 @@ except (ImportError, AttributeError):
     import sre_constants as SC
 from mockjutsu.errors import InvalidParameterError, UnknownDataTypeError
 import random
+import re
 import string
 
 # ── Character pools ───────────────────────────────────────────────────────────
@@ -42,6 +47,8 @@ _NON_DIGIT = [c for c in _PRINTABLE_SPACE if c not in string.digits]
 _NON_WORD = [c for c in _PRINTABLE_SPACE if c not in string.ascii_letters + string.digits + '_']
 _NON_SPACE = [c for c in _PRINTABLE if True]  # printable non-space chars
 
+_MAX_ATTEMPTS = 500      # tries for patterns with lookarounds before giving up
+_MAX_OUTPUT = 10_000     # characters; protects against patterns like \d{100000000}
 _MAX_UNBOUNDED = 8  # cap for *, +, {n,} quantifiers with no upper bound
 
 # ── Preset patterns used when no pattern is supplied ─────────────────────────
@@ -62,19 +69,29 @@ _PRESETS = [
 
 # ── Core generation functions ─────────────────────────────────────────────────
 
-def _gen_sequence(nodes) -> str:
-    return ''.join(_gen_node(n) for n in nodes)
+def _gen_sequence(nodes, groups) -> str:
+    out = []
+    size = 0
+    for n in nodes:
+        out.append(_gen_node(n, groups))
+        size += len(out[-1])
+        if size > _MAX_OUTPUT:
+            raise InvalidParameterError(f"Regex pattern produces more than {_MAX_OUTPUT} characters")
+    return ''.join(out)
 
 
-def _gen_node(node) -> str:
+_REPEATS = {SC.MAX_REPEAT, SC.MIN_REPEAT, getattr(SC, 'POSSESSIVE_REPEAT', None)}
+
+
+def _gen_node(node, groups) -> str:
+    """Text for one AST node; ``groups`` holds what each capturing group produced (for backreferences)."""
     op, av = node
 
     if op == SC.LITERAL:
         return chr(av)
 
     if op == SC.NOT_LITERAL:
-        pool = [c for c in _PRINTABLE if ord(c) != av]
-        return random.choice(pool) if pool else '?'
+        return random.choice([c for c in _PRINTABLE if ord(c) != av])
 
     if op == SC.ANY:
         return random.choice(_PRINTABLE)
@@ -82,35 +99,37 @@ def _gen_node(node) -> str:
     if op == SC.IN:
         return _gen_class(av)
 
-    if op in (SC.MAX_REPEAT, SC.MIN_REPEAT):
+    if op in _REPEATS:
         lo, hi, sub = av
-        if hi == SC.MAXREPEAT:
-            hi = lo + _MAX_UNBOUNDED
-        count = random.randint(lo, min(hi, lo + _MAX_UNBOUNDED))
-        return ''.join(_gen_sequence(sub) for _ in range(count))
+        if lo > _MAX_OUTPUT:
+            raise InvalidParameterError(f"Regex pattern produces more than {_MAX_OUTPUT} characters")
+        count = random.randint(lo, lo + _MAX_UNBOUNDED if hi == SC.MAXREPEAT else min(hi, lo + _MAX_UNBOUNDED))
+        return _gen_sequence([n for _ in range(count) for n in sub], groups)
 
     if op == SC.SUBPATTERN:
-        # av = (group_id, add_flags, del_flags, pattern) in Python 3.6+
-        sub = av[-1]
-        return _gen_sequence(sub)
+        # av = (group_id, add_flags, del_flags, pattern); group_id is None for (?:...)
+        text = _gen_sequence(av[-1], groups)
+        if av[0] is not None:
+            groups[av[0]] = text
+        return text
 
     if op == SC.BRANCH:
-        _, alts = av
-        return _gen_sequence(random.choice(alts))
-
-    if op == SC.AT:
-        return ''  # ^ or $ anchor — produces no characters
-
-    if op == SC.ASSERT:
-        return ''  # lookahead — produces no characters
-
-    if op == SC.ASSERT_NOT:
-        return ''  # negative lookahead — produces no characters
+        return _gen_sequence(random.choice(av[1]), groups)
 
     if op == SC.GROUPREF:
-        return ''  # backreference — skip (complex stateful; out of scope)
+        return groups.get(av, '')
 
-    return ''
+    if op == SC.GROUPREF_EXISTS:
+        group, yes, no = av
+        return _gen_sequence(yes if group in groups else no or [], groups)
+
+    if op == getattr(SC, 'ATOMIC_GROUP', None):
+        return _gen_sequence(av, groups)
+
+    if op in (SC.AT, SC.ASSERT, SC.ASSERT_NOT):
+        return ''  # zero-width: ^ $ \\b and lookarounds are enforced by the re.fullmatch check
+
+    raise InvalidParameterError(f"Unsupported regex construct {str(op).lower()}")
 
 
 def _gen_class(av) -> str:
@@ -125,14 +144,16 @@ def _gen_class(av) -> str:
             pool.append(chr(item_av))
         elif item_op == SC.RANGE:
             lo, hi = item_av
-            pool.extend(chr(c) for c in range(lo, hi + 1) if 33 <= c <= 126)
+            pool.extend(chr(c) for c in range(lo, min(hi, lo + 2000) + 1) if c >= 32 and c != 127)
         elif item_op == SC.CATEGORY:
             pool.extend(_cat_pool(item_av))
 
     if negate:
         pool = [c for c in _PRINTABLE if c not in pool]
 
-    return random.choice(pool) if pool else '?'
+    if not pool:
+        raise InvalidParameterError("Regex character class has no printable character")
+    return random.choice(pool)
 
 
 def _cat_pool(cat) -> list:
@@ -158,15 +179,20 @@ def generate_reverse_regex(pattern: str | None = None) -> str:
     """Generate a random string matching the given regex pattern.
 
     If no pattern is given, uses a built-in preset.
-    Raises ValueError for patterns that cannot be parsed.
+    Raises InvalidParameterError if the pattern is invalid or no match was found.
     """
     if pattern is None:
         pattern = random.choice(_PRESETS)[0]
     try:
         parsed = sre_parse.parse(pattern)
-        return _gen_sequence(parsed)
+        compiled = re.compile(pattern)
     except Exception:
-        raise InvalidParameterError(f"Invalid regex pattern {pattern!r}")
+        raise InvalidParameterError(f"Invalid regex pattern {pattern!r}") from None
+    for _ in range(_MAX_ATTEMPTS):
+        text = _gen_sequence(parsed, {})
+        if compiled.fullmatch(text):
+            return text
+    raise InvalidParameterError(f"Could not generate a full match for regex pattern {pattern!r}")
 
 
 # ── Generator class ───────────────────────────────────────────────────────────

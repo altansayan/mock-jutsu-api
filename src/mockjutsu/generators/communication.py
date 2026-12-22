@@ -58,13 +58,14 @@ PLATE_REGIONS = {
     "DE": ["B", "M", "H", "HH", "S", "K"],
 }
 
+# Only names reserved by RFC 2606 §3 (example.com/.net/.org): test mail can never reach a real mailbox.
 EMAIL_DOMAINS = {
-    "TR": ["testposta.com.tr", "mock-mail.net.tr", "ornek-eposta.tr", "deneme-posta.org"],
-    "US": ["testmail.us", "mockmail.net", "samplemail.org", "devtest-mail.io"],
-    "UK": ["testmail.co.uk", "mockpost.org.uk", "samplemail.uk", "devmail.co.uk"],
-    "DE": ["testmail.de", "mustermail.de", "beispiel-post.de", "probemail.org"],
-    "FR": ["testmail.fr", "courrielfaux.fr", "exemple-mail.fr", "fakepost.org"],
-    "RU": ["testmail.ru", "testovaya-pochta.ru", "primer-mail.ru", "fakepost.org"],
+    "TR": ["posta.example.com", "eposta.example.net", "ornek.example.org"],
+    "US": ["mail.example.com", "inbox.example.net", "sample.example.org"],
+    "UK": ["post.example.com", "mailbox.example.net", "sample.example.org"],
+    "DE": ["post.example.com", "muster.example.net", "beispiel.example.org"],
+    "FR": ["courriel.example.com", "exemple.example.net", "boite.example.org"],
+    "RU": ["pochta.example.com", "primer.example.net", "yaschik.example.org"],
 }
 
 _UK_PLATE_LETTERS = "ABCEGHJKLMNOPRSTWXYZ"
@@ -189,6 +190,6 @@ class CommunicationGenerator:
             l      = locale.upper()
             domain = random.choice(EMAIL_DOMAINS.get(l, EMAIL_DOMAINS["TR"]))
             prefixes = ["user", "test", "mock", "dev", "demo", "sandbox", "ninja"]
-            return f"{random.choice(prefixes)}{random.randrange(9900) + 100}@{domain}"
+            return f"{random.choice(prefixes)}{random.randrange(9999900) + 100}@{domain}"
 
         raise UnknownDataTypeError(f"Unknown type '{data_type}'")

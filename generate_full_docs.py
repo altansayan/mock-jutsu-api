@@ -123,7 +123,7 @@ _JMETER_QUALIFIER_MAP: dict[str, tuple[str, str]] = {
     # Meta
     "hash":             ("sha256",                "md5|sha1|sha256|sha384|sha512|sha3-256|sha3-512|crc32|adler32|crc16"),
     "color":            ("hex",                   "hex|rgb|hsl|name"),
-    "signature":        ("secret|mock",           "secret|payload"),
+    "signature":        ("secret..mock",          "secret..payload"),
     # CapMarkets
     "forex_rate":       ("EURUSD",                "EURUSD|USDTRY|GBPUSD|USDJPY|EURTRY|GBPTRY|AUDUSD|NZDUSD"),
     "psd2_consent":     ("500.00",                "amount (float)"),
@@ -953,10 +953,10 @@ _WIM_FAQ = {
             "doğrudan kullanın.",
         ),
         (
-            "Zero-dependency ne anlama geliyor?",
-            "Mock Jutsu'nun çalışması için herhangi bir üçüncü taraf kütüphaneye ihtiyaç yoktur. Tüm algoritmalar "
-            "saf Python ile yazılmıştır. Bu, güvenlik açığı riskini minimize eder ve herhangi bir ortamda "
-            "kurulum sorunsuz çalışır.",
+            "Hangi bağımlılıkları var?",
+            "Tüm veri algoritmaları saf Python standart kütüphanesiyle yazılmıştır. Yalnız komut satırı arayüzü üç küçük "
+            "paket kullanır (click, rich, pyfiglet); REST API isteğe bağlı 'server' ekiyle gelir. "
+            "Java kütüphanesinin hiçbir bağımlılığı yoktur.",
         ),
         (
             "Üretilen veri gerçek kişilere ait olabilir mi?",
@@ -984,9 +984,9 @@ _WIM_FAQ = {
             "your Thread Group and use functions like tckn(), iban(), or cardnum() directly in your test plan.",
         ),
         (
-            "What does zero-dependency mean?",
-            "Mock Jutsu requires no third-party libraries to run. All algorithms are implemented in pure Python, "
-            "minimizing security vulnerability risk and ensuring installation works in any environment.",
+            "Which dependencies does it have?",
+            "All data algorithms use only the Python standard library. The command line needs three small packages "
+            "(click, rich, pyfiglet); the REST API is an optional 'server' extra. The Java library has no dependencies.",
         ),
         (
             "Can generated data belong to a real person?",
@@ -1014,9 +1014,9 @@ _WIM_FAQ = {
             "your Thread Group and use functions like tckn(), iban(), or cardnum() directly in your test plan.",
         ),
         (
-            "What does zero-dependency mean?",
-            "Mock Jutsu requires no third-party libraries to run. All algorithms are implemented in pure Python, "
-            "minimizing security vulnerability risk and ensuring installation works in any environment.",
+            "Which dependencies does it have?",
+            "All data algorithms use only the Python standard library. The command line needs three small packages "
+            "(click, rich, pyfiglet); the REST API is an optional 'server' extra. The Java library has no dependencies.",
         ),
         (
             "Can generated data belong to a real person?",
@@ -1045,9 +1045,9 @@ _WIM_FAQ = {
             "oder cardnum().",
         ),
         (
-            "Was bedeutet Zero-Dependency?",
-            "Mock Jutsu benötigt keine Drittanbieter-Bibliotheken. Alle Algorithmen sind in reinem Python "
-            "implementiert, was Sicherheitslücken minimiert und eine reibungslose Installation gewährleistet.",
+            "Welche Abhängigkeiten gibt es?",
+            "Alle Datenalgorithmen nutzen nur die Python-Standardbibliothek. Die Kommandozeile braucht drei kleine Pakete "
+            "(click, rich, pyfiglet); die REST-API ist ein optionales Extra 'server'. Die Java-Bibliothek hat keine Abhängigkeiten.",
         ),
         (
             "Können generierte Daten einer echten Person gehören?",
@@ -1076,9 +1076,9 @@ _WIM_FAQ = {
             "JSR223 dans votre Thread Group et utilisez des fonctions comme tckn(), iban() ou cardnum().",
         ),
         (
-            "Que signifie zéro-dépendance ?",
-            "Mock Jutsu ne nécessite aucune bibliothèque tierce. Tous les algorithmes sont implémentés en Python "
-            "pur, minimisant les risques de vulnérabilités et garantissant une installation sans problème.",
+            "Quelles sont les dépendances ?",
+            "Tous les algorithmes n'utilisent que la bibliothèque standard de Python. La ligne de commande a besoin de trois petits "
+            "paquets (click, rich, pyfiglet) ; l'API REST est un extra optionnel 'server'. La bibliothèque Java n'a aucune dépendance.",
         ),
         (
             "Les données générées peuvent-elles appartenir à une vraie personne ?",
@@ -1106,9 +1106,9 @@ _WIM_FAQ = {
             "в ваш Thread Group и используйте функции tckn(), iban() или cardnum() напрямую.",
         ),
         (
-            "Что означает нулевые зависимости?",
-            "Mock Jutsu не требует сторонних библиотек. Все алгоритмы реализованы на чистом Python, что "
-            "минимизирует риски уязвимостей и обеспечивает бесперебойную установку в любой среде.",
+            "Какие есть зависимости?",
+            "Все алгоритмы используют только стандартную библиотеку Python. Командной строке нужны три небольших пакета "
+            "(click, rich, pyfiglet); REST API — необязательное дополнение 'server'. Java-библиотека не имеет зависимостей.",
         ),
         (
             "Могут ли сгенерированные данные принадлежать реальному человеку?",
@@ -1297,7 +1297,6 @@ QS_LOCALE_INFO = {
             "jutsu.generate('ssn')           # 234-56-7890\n"
             "jutsu.generate('ein')           # 12-3456789\n"
             "jutsu.generate('routing_number') # 021000021\n"
-            "jutsu.generate('aba')           # 021000021\n"
             "jutsu.generate('iban', locale='US')\n"
             "jutsu.generate('cardnum', network='visa')"
         ),
@@ -1336,7 +1335,7 @@ QS_LOCALE_INFO = {
             "mockjutsu profile --locale DE --count 3"
         ),
         "fintech_code": (
-            "jutsu.generate('steuer_id')     # 86094599602\n"
+            "jutsu.generate('de_idnr')       # 86094599602\n"
             "jutsu.generate('ust_id')        # DE123456789\n"
             "jutsu.generate('hrb')           # HRB 123456\n"
             "jutsu.generate('rvn')           # 65 070892 W 1235\n"
@@ -1623,6 +1622,20 @@ def read_content(fn: str, lang: str) -> str:
     return ""
 
 
+_EXAMPLE_VALUES = {   # flags whose documented value is a placeholder (int, float, YYYY-MM-DD); True = switch
+    "--min": "20", "--max": "60", "--amount": "49.90", "--dims": "8", "--nnz": "4", "--count": "10",
+    "--prefix": "TEST", "--secret": "my-test-key", "--payload": "hello", "--table": "users",
+    "--start": "2026-01-01", "--end": "2026-12-31", "--strict": True, "--description": True,
+}
+
+
+def _example_value(flag, inline):
+    """A value that really works, for the copy-and-paste examples."""
+    if flag in _EXAMPLE_VALUES:
+        return _EXAMPLE_VALUES[flag]
+    return (inline or PARAM_INFO[flag][0]).split("|")[0].strip()
+
+
 def parse_extra_params(extra: str) -> list[tuple[str, str | None]]:
     """Returns [(flag, inline_values_or_None), ...]
     e.g. '--format (json|csv|sql)' → [('--format', 'json|csv|sql')]
@@ -1817,7 +1830,7 @@ def json_ld_detail(fn: str, cat: str, desc: str, lang: str, ui: dict) -> str:
                 "step": [
                     {"@type": "HowToStep", "name": "Install", "text": "pip install mockjutsu"},
                     {"@type": "HowToStep", "name": "Generate",
-                     "text": f"mockjutsu generate {fn}"},
+                     "text": _HOWTO_COMMANDS.get(fn, f"mockjutsu generate {fn}")},
                 ],
             },
         ],
@@ -1825,40 +1838,48 @@ def json_ld_detail(fn: str, cat: str, desc: str, lang: str, ui: dict) -> str:
     return json.dumps(schema, ensure_ascii=False, indent=2)
 
 
+_HOWTO_COMMANDS = {   # commands, not data types
+    "bulk": "mockjutsu bulk tckn --count 10",
+    "template": "mockjutsu template fullname phone",
+    "export": "mockjutsu export fullname phone --format csv",
+    "profile": "mockjutsu profile",
+    "company": "mockjutsu company",
+}
+
 _FAQ_LISTING: dict[str, list[dict]] = {
     "TR": [
-        {"q": "Mock Jutsu nedir?", "a": "Mock Jutsu, gerçek checksum algoritmaları kullanan açık kaynaklı bir sentetik test verisi üreticisidir. 390+ veri tipi, 6 locale ve sıfır dış bağımlılık sunar."},
-        {"q": "Mock Jutsu nasıl kurulur?", "a": "pip install mockjutsu komutuyla Python paketi olarak kurabilirsiniz. Docker: docker pull altansayan/mock-jutsu-api. JMeter için GitHub Releases sayfasından JAR dosyasını indirin."},
+        {"q": "Mock Jutsu nedir?", "a": "Mock Jutsu, gerçek checksum algoritmaları kullanan açık kaynaklı bir sentetik test verisi üreticisidir. 390+ veri tipi, 6 locale sunar; algoritmalar yalnız standart kütüphaneyi kullanır."},
+        {"q": "Mock Jutsu nasıl kurulur?", "a": "pip install mockjutsu komutuyla Python paketi olarak kurabilirsiniz. Docker: docker pull altansezerayan/mock-jutsu. JMeter için GitHub Releases sayfasından JAR dosyasını indirin."},
         {"q": "Mock Jutsu ücretsiz mi?", "a": "Evet, Mock Jutsu MIT lisansı altında tamamen ücretsiz ve açık kaynaklıdır."},
         {"q": "Mock Jutsu hangi veri tiplerini destekliyor?", "a": "TCKN, IBAN, kredi kartı (Luhn), VIN, NHS, SWIFT/BIC, MRZ ve ulusal kimlik numaraları (CPF, PESEL, BSN, SSN, DNI) dahil 390+ veri tipi desteklenmektedir."},
     ],
     "EN": [
         {"q": "What is Mock Jutsu?", "a": "Mock Jutsu is an open-source algorithmic mock data engine that generates format-valid synthetic test data with real checksums. It supports 390+ data types in 6 locales."},
-        {"q": "How do I install Mock Jutsu?", "a": "Install with pip: pip install mockjutsu. For Docker: docker pull altansayan/mock-jutsu-api. For JMeter, download the JAR plugin from GitHub releases."},
+        {"q": "How do I install Mock Jutsu?", "a": "Install with pip: pip install mockjutsu. For Docker: docker pull altansezerayan/mock-jutsu. For JMeter, download the JAR plugin from GitHub releases."},
         {"q": "Is Mock Jutsu free?", "a": "Yes, Mock Jutsu is completely free and open-source under the MIT License."},
         {"q": "What data types does Mock Jutsu support?", "a": "Mock Jutsu supports 390+ data types including IBAN, credit card numbers (Luhn), SSN, VIN, NHS, SWIFT/BIC, MRZ, and national IDs (CPF, PESEL, BSN, DNI)."},
     ],
     "UK": [
         {"q": "What is Mock Jutsu?", "a": "Mock Jutsu is an open-source algorithmic mock data engine that generates format-valid synthetic test data with real checksums. It supports 390+ data types in 6 locales."},
-        {"q": "How do I install Mock Jutsu?", "a": "Install with pip: pip install mockjutsu. For Docker: docker pull altansayan/mock-jutsu-api. For JMeter, download the JAR plugin from the GitHub releases page."},
+        {"q": "How do I install Mock Jutsu?", "a": "Install with pip: pip install mockjutsu. For Docker: docker pull altansezerayan/mock-jutsu. For JMeter, download the JAR plugin from the GitHub releases page."},
         {"q": "Is Mock Jutsu free to use?", "a": "Yes, Mock Jutsu is completely free and open-source under the MIT Licence."},
         {"q": "What data types does Mock Jutsu support?", "a": "Mock Jutsu supports 390+ types including IBAN, credit card numbers (Luhn), NIN, NHS numbers, VIN, SWIFT/BIC, MRZ, and international national IDs."},
     ],
     "DE": [
         {"q": "Was ist Mock Jutsu?", "a": "Mock Jutsu ist eine Open-Source-Engine zur algorithmischen Erzeugung format-valider Testdaten mit echten Prüfsummen. Es unterstützt 390+ Datentypen in 6 Sprachversionen."},
-        {"q": "Wie installiere ich Mock Jutsu?", "a": "Installation per pip: pip install mockjutsu. Für Docker: docker pull altansayan/mock-jutsu-api. Für JMeter das JAR-Plugin von GitHub Releases herunterladen."},
+        {"q": "Wie installiere ich Mock Jutsu?", "a": "Installation per pip: pip install mockjutsu. Für Docker: docker pull altansezerayan/mock-jutsu. Für JMeter das JAR-Plugin von GitHub Releases herunterladen."},
         {"q": "Ist Mock Jutsu kostenlos?", "a": "Ja, Mock Jutsu ist vollständig kostenlos und Open Source unter der MIT-Lizenz."},
         {"q": "Welche Datentypen unterstützt Mock Jutsu?", "a": "Mock Jutsu unterstützt 390+ Datentypen, darunter IBAN, Kreditkartennummern (Luhn), Steuer-ID, VIN, SWIFT/BIC, MRZ und nationale Ausweisnummern."},
     ],
     "FR": [
         {"q": "Qu'est-ce que Mock Jutsu?", "a": "Mock Jutsu est un moteur open-source de génération de données de test synthétiques format-valides avec de vrais checksums. Il supporte 390+ types dans 6 locales."},
-        {"q": "Comment installer Mock Jutsu?", "a": "Installation via pip: pip install mockjutsu. Pour Docker: docker pull altansayan/mock-jutsu-api. Pour JMeter, téléchargez le plugin JAR depuis GitHub releases."},
+        {"q": "Comment installer Mock Jutsu?", "a": "Installation via pip: pip install mockjutsu. Pour Docker: docker pull altansezerayan/mock-jutsu. Pour JMeter, téléchargez le plugin JAR depuis GitHub releases."},
         {"q": "Mock Jutsu est-il gratuit?", "a": "Oui, Mock Jutsu est entièrement gratuit et open-source sous licence MIT."},
         {"q": "Quels types de données Mock Jutsu supporte-t-il?", "a": "Mock Jutsu supporte 390+ types dont IBAN, numéros de carte bancaire (Luhn), VIN, SWIFT/BIC, MRZ et identifiants nationaux."},
     ],
     "RU": [
         {"q": "Что такое Mock Jutsu?", "a": "Mock Jutsu — open-source движок для алгоритмической генерации синтетических тестовых данных с реальными контрольными суммами. Поддерживает 390+ типов данных в 6 локалях."},
-        {"q": "Как установить Mock Jutsu?", "a": "Установка через pip: pip install mockjutsu. Для Docker: docker pull altansayan/mock-jutsu-api. Для JMeter — скачайте JAR-плагин со страницы GitHub Releases."},
+        {"q": "Как установить Mock Jutsu?", "a": "Установка через pip: pip install mockjutsu. Для Docker: docker pull altansezerayan/mock-jutsu. Для JMeter — скачайте JAR-плагин со страницы GitHub Releases."},
         {"q": "Mock Jutsu бесплатный?", "a": "Да, Mock Jutsu полностью бесплатен и open-source под лицензией MIT."},
         {"q": "Какие типы данных поддерживает Mock Jutsu?", "a": "Mock Jutsu поддерживает 390+ типов: IBAN, номера банковских карт (Луна), VIN, NHS, SWIFT/BIC, MRZ и национальные идентификаторы."},
     ],
@@ -2062,6 +2083,28 @@ def code(line: str, cls: str = "p") -> str:
 
 
 # ── Detail page builder ───────────────────────────────────────────────────────
+_COMMAND_EXAMPLES = {   # command → (Python lines, REST lines); executed by tests/test_doc_command_examples.py
+    "bulk": (["jutsu.bulk('tckn', count=10, locale='TR')", "jutsu.bulk('cardnum', count=5, network='mastercard', mask=True)"],
+             ["GET /bulk/tckn?count=10&locale=TR", "GET /bulk/cardnum?count=5&network=mastercard&mask=true"]),
+    "template": (["jutsu.template(['fullname', 'tckn', 'phone'], count=5, locale='TR')",
+                  "jutsu.template({'name': 'fullname', 'mobile': 'phone'}, count=5)"],
+                 ['POST /template {"types":["fullname","tckn","phone"],"count":5,"locale":"TR"}',
+                  'POST /template {"schema":{"name":"fullname","mobile":"phone"},"count":5}']),
+    "export": (["jutsu.export({'name': 'fullname', 'mobile': 'phone'}, count=10, format='csv')",
+                "jutsu.export({'name': 'fullname'}, count=10, format='sql', table='users')"],
+               ['POST /export {"schema":{"name":"fullname","mobile":"phone"},"count":10,"format":"csv"}',
+                'POST /export {"types":["fullname"],"count":10,"format":"sql","table":"users"}']),
+    "profile": (["jutsu.profile(locale='TR')"], ["GET /profile?locale=TR", "GET /profile?locale=DE&count=5"]),
+    "company": (["jutsu.company(locale='DE')"], ["GET /company?locale=DE", "GET /company?locale=FR&count=5"]),
+}
+
+
+def _command_examples(fn):
+    py, rest = _COMMAND_EXAMPLES[fn]
+    py_html = code("from mockjutsu import jutsu", "c") + code("", "c") + "".join(code(l, "py") for l in py)
+    return py_html, "".join(code(l) for l in rest)
+
+
 def build_detail_page(r: tuple, lang: str) -> str:
     fn, cat, locale_aware, example, cli_cmd, desc = r[0], r[1], r[2], r[3], r[4], r[5]
     extra_params = r[6] if len(r) > 6 else "-"
@@ -2104,8 +2147,8 @@ def build_detail_page(r: tuple, lang: str) -> str:
         cli_content += code(f"mockjutsu export {fn} --count 10 --format sql{locale_export}", "o")
         if param_pairs:
             first_flag, first_inline = param_pairs[0]
-            vals = first_inline or PARAM_INFO.get(first_flag, ("value", ""))[0]
-            extra_cmd = f"mockjutsu generate {fn} {first_flag} {vals.split('|')[0]}"
+            value = _example_value(first_flag, first_inline)
+            extra_cmd = f"mockjutsu generate {fn} {first_flag}" + ("" if value is True else f" {value}")
             if extra_cmd != cli_full:
                 cli_content += code(extra_cmd)
         if is_maskable:
@@ -2131,11 +2174,12 @@ def build_detail_page(r: tuple, lang: str) -> str:
     if param_pairs:
         first_flag, first_inline = param_pairs[0]
         kwarg_name = first_flag.lstrip('-').replace('-', '_')
-        vals = first_inline or PARAM_INFO.get(first_flag, ("value", ""))[0]
-        example_val = vals.split('|')[0]
+        example_val = _example_value(first_flag, first_inline)
         try:
             float(example_val)
             val_repr = example_val
+            if example_val is True:
+                val_repr = "True"
         except ValueError:
             val_repr = f"'{example_val}'"
         py_with_param = f"jutsu.generate('{fn}', {kwarg_name}={val_repr}{locale_arg})"
@@ -2192,7 +2236,7 @@ def build_detail_page(r: tuple, lang: str) -> str:
     locale_qs = "?locale=TR" if has_locale else ""
     qs_sep     = "&" if locale_qs else "?"
     api_content  = code(f"GET /generate/{fn}{locale_qs}")
-    api_content  += code(f'# → {{"type":"{fn}","result":"...","status":"ok"}}', "c")
+    api_content  += code(f'# → {{"type":"{fn}","result":"...","status":"success"}}', "c")
     api_content  += code("")
     api_content  += code(f"GET /bulk/{fn}?count=10{('&locale=TR' if has_locale else '')}")
     locale_part  = ',"locale":"TR"' if has_locale else ""
@@ -2203,6 +2247,10 @@ def build_detail_page(r: tuple, lang: str) -> str:
         api_content += code("# mask=true: regulation-compliant output", "c")
         api_content += code(f"GET /generate/{fn}{locale_qs}{qs_sep}mask=true")
         api_content += code(f"GET /bulk/{fn}?count=5{('&locale=TR' if has_locale else '')}&mask=true")
+
+    if cat == "Commands":   # bulk/template/export/profile/company are calls, not data types
+        py_content, api_content = _command_examples(fn)
+        jm_content = code("# Not a JMeter function: call the data type functions or the REST API instead", "c")
 
     # Language switcher
     lang_pills = ""
@@ -3208,7 +3256,7 @@ def generate_manifest(base_dir: str) -> None:
     manifest = {
         "name": "Mock Jutsu",
         "short_name": "MockJutsu",
-        "description": "Algorithmic mock data engine — 390+ types, 6 locales, real checksums. Zero dependencies.",
+        "description": "Algorithmic mock data engine — 390+ types, 6 locales, real checksums. Pure Python algorithms.",
         "start_url": "/mock-jutsu-api/",
         "scope": "/mock-jutsu-api/",
         "display": "standalone",

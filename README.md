@@ -8,11 +8,11 @@
 **Stop mocking with random strings. Start generating valid test data.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/altansayan/mock-jutsu-api/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/altansayan/mock-jutsu-api/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-9104%20passed-22c55e?style=for-the-badge&logo=pytest)](./tests)
-[![Python](https://img.shields.io/badge/python-3.9%2B-3b82f6?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
+[![Tests](https://img.shields.io/badge/tests-10012%20passed-22c55e?style=for-the-badge&logo=pytest)](./tests)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3b82f6?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Data Types](https://img.shields.io/badge/Data%20Types-390-a855f7?style=for-the-badge)](https://altansayan.github.io/mock-jutsu-api/)
 [![Locales](https://img.shields.io/badge/Locales-6-ec4899?style=for-the-badge)](#-6-locales-100-real-algorithms)
-[![Zero Dependencies](https://img.shields.io/badge/Dependencies-0-ff69b4?style=for-the-badge)](#-features-that-will-blow-your-mind)
+[![Algorithms: stdlib only](https://img.shields.io/badge/Algorithms-stdlib%20only-ff69b4?style=for-the-badge)](#-features-that-will-blow-your-mind)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](./LICENSE)
 [![PyPI](https://img.shields.io/pypi/v/mockjutsu?style=for-the-badge&logo=pypi&logoColor=white&color=006DAD)](https://pypi.org/project/mockjutsu/)
 [![Docker Hub](https://img.shields.io/badge/Docker%20Hub-altansezerayan%2Fmock--jutsu-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/r/altansezerayan/mock-jutsu)
@@ -42,7 +42,7 @@ QA engineers, Data Scientists, and Fintech developers are tired of test data fai
 
 ### 🔥 Features That Will Blow Your Mind
 - **Zero External Dependencies**: The core data engine uses pure Python standard library for maximum speed, security, and zero bloat.
-- **9104 Automated Tests**: We don't guess. We verify. Every single format and locale is rigorously tested against real-world algorithmic specifications.
+- **10012 Automated Tests**: We don't guess. We verify. Every single format and locale is rigorously tested against real-world algorithmic specifications.
 - **Multi-Interface**: Use it as a rich Python SDK, a blazing-fast CLI, or a FastAPI REST endpoint.
 - **Export Anywhere**: Directly export structured records as JSON, CSV, or SQL `INSERT` statements with thousands of rows in milliseconds.
 - **Context-Aware Profiles**: Generate a person, and their email, phone, national ID, and IBAN will inherently match their locale and name.
@@ -89,7 +89,7 @@ Traditional mockers produce values that merely look correct; Mock Jutsu generate
 
 ### 🐍 Python Package
 
-Requires **Python 3.9+**.
+Requires **Python 3.10+**.
 
 ```bash
 # Standard Installation
@@ -115,12 +115,12 @@ Mock Jutsu is also available as a **zero-dependency Java library** — the same 
 <dependency>
   <groupId>io.github.altansayan</groupId>
   <artifactId>mockjutsu</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
 </dependency>
 ```
 ```groovy
 // Gradle
-implementation 'io.github.altansayan:mockjutsu:1.0.0'
+implementation 'io.github.altansayan:mockjutsu:1.1.0'
 ```
 ```java
 String tckn = MockJutsu.generate(DataType.TCKN, MockJutsuLocale.TR);
@@ -390,7 +390,7 @@ Generated data is **entirely mock and for development/testing environments only.
 
 ## 🔗 Related
 
-- **Java Library**: [mock-jutsu-java](https://github.com/altansayan/mock-jutsu-java) — Maven Central: `io.github.altansayan:mockjutsu:1.0.0`
+- **Java Library**: [mock-jutsu-java](https://github.com/altansayan/mock-jutsu-java) — Maven Central: `io.github.altansayan:mockjutsu:1.1.0`
 - **JMeter Plugin**: [mock-jutsu-jmeter](https://github.com/altansayan/mock-jutsu-jmeter) — [Official Plugin Page](https://jmeter-plugins.org/?search=mock-jutsu)
 - **PyPI**: [mockjutsu](https://pypi.org/project/mockjutsu/)
 - **Docker Hub**: [altansezerayan/mock-jutsu](https://hub.docker.com/r/altansezerayan/mock-jutsu)

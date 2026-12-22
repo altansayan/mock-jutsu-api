@@ -121,7 +121,7 @@ jutsu.generate('inn')</pre></div>
 <details class="wim-faq-item"><summary class="wim-faq-q">В чём разница между мок-данными и реальными данными?</summary><p class="wim-faq-a">Мок-данные — это синтетические данные, не принадлежащие ни одному реальному пользователю или транзакции, создаваемые исключительно в целях тестирования. Реальные данные несут риски GDPR/PCI DSS; мок-данные — нет. Mock Jutsu генерирует данные, корректные по формату и контрольной сумме.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Чем Mock Jutsu отличается от Faker?</summary><p class="wim-faq-a">Faker генерирует случайно выглядящий текст; Mock Jutsu использует реальные алгоритмы, такие как IBAN (MOD-97) и Luhn (номера карт), для получения данных, корректных по формату и контрольной сумме. Тестовые данные проходят валидацию в реальных интеграционных сценариях.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Как использовать с JMeter?</summary><p class="wim-faq-a">Установите плагин 'Mock Jutsu Functions' через JMeter Plugins Manager. Затем добавьте JSR223 Sampler в ваш Thread Group и используйте функции tckn(), iban() или cardnum() напрямую.</p></details>
-<details class="wim-faq-item"><summary class="wim-faq-q">Что означает нулевые зависимости?</summary><p class="wim-faq-a">Mock Jutsu не требует сторонних библиотек. Все алгоритмы реализованы на чистом Python, что минимизирует риски уязвимостей и обеспечивает бесперебойную установку в любой среде.</p></details>
+<details class="wim-faq-item"><summary class="wim-faq-q">Какие есть зависимости?</summary><p class="wim-faq-a">Все алгоритмы используют только стандартную библиотеку Python. Командной строке нужны три небольших пакета (click, rich, pyfiglet); REST API — необязательное дополнение 'server'. Java-библиотека не имеет зависимостей.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Могут ли сгенерированные данные принадлежать реальному человеку?</summary><p class="wim-faq-a">Нет. Mock Jutsu генерирует только алгоритмически корректные синтетические данные. Сгенерированные IBAN или номера карт не принадлежат ни одному реальному лицу, но ведут себя как реальные данные при тестировании валидации формата.</p></details>
 </div>
 <script type="application/ld+json">
@@ -155,10 +155,10 @@ jutsu.generate('inn')</pre></div>
     },
     {
       "@type": "Question",
-      "name": "Что означает нулевые зависимости?",
+      "name": "Какие есть зависимости?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Mock Jutsu не требует сторонних библиотек. Все алгоритмы реализованы на чистом Python, что минимизирует риски уязвимостей и обеспечивает бесперебойную установку в любой среде."
+        "text": "Все алгоритмы используют только стандартную библиотеку Python. Командной строке нужны три небольших пакета (click, rich, pyfiglet); REST API — необязательное дополнение 'server'. Java-библиотека не имеет зависимостей."
       }
     },
     {

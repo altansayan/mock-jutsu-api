@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">CLI-Verwendung</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-sepa_mandate')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-sepa_mandate"><code class="p">mockjutsu generate sepa_mandate</code><code class="p">mockjutsu generate sepa_mandate --locale DE</code><code class="p">mockjutsu bulk sepa_mandate --count 10 --locale TR</code><code class="o">mockjutsu export sepa_mandate --count 10 --format json --locale TR</code><code class="o">mockjutsu export sepa_mandate --count 10 --format csv --locale TR</code><code class="o">mockjutsu export sepa_mandate --count 10 --format sql --locale TR</code><code class="p">mockjutsu generate sepa_mandate --strict value</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate sepa_mandate --locale TR --mask</code><code class="p">mockjutsu bulk sepa_mandate --count 5 --locale TR --mask</code></div>
+  <div class="term-body" id="term-cli-sepa_mandate"><code class="p">mockjutsu generate sepa_mandate</code><code class="p">mockjutsu generate sepa_mandate --locale DE</code><code class="p">mockjutsu bulk sepa_mandate --count 10 --locale TR</code><code class="o">mockjutsu export sepa_mandate --count 10 --format json --locale TR</code><code class="o">mockjutsu export sepa_mandate --count 10 --format csv --locale TR</code><code class="o">mockjutsu export sepa_mandate --count 10 --format sql --locale TR</code><code class="p">mockjutsu generate sepa_mandate --strict</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate sepa_mandate --locale TR --mask</code><code class="p">mockjutsu bulk sepa_mandate --count 5 --locale TR --mask</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-sepa_mandate')">copy</button>
   </div>
-  <div class="term-body" id="term-py-sepa_mandate"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('sepa_mandate', locale='TR')</code><code class="py">jutsu.bulk('sepa_mandate', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['sepa_mandate'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --strict parameter</code><code class="py">jutsu.generate('sepa_mandate', strict='value', locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('sepa_mandate', locale='TR', mask=True)</code><code class="py">jutsu.bulk('sepa_mandate', count=5, locale='TR', mask=True)</code></div>
+  <div class="term-body" id="term-py-sepa_mandate"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('sepa_mandate', locale='TR')</code><code class="py">jutsu.bulk('sepa_mandate', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['sepa_mandate'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --strict parameter</code><code class="py">jutsu.generate('sepa_mandate', strict=True, locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('sepa_mandate', locale='TR', mask=True)</code><code class="py">jutsu.bulk('sepa_mandate', count=5, locale='TR', mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-sepa_mandate')">copy</button>
   </div>
-  <div class="term-body" id="term-api-sepa_mandate"><code class="p">GET /generate/sepa_mandate?locale=TR</code><code class="c"># → {"type":"sepa_mandate","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/sepa_mandate?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["sepa_mandate"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/sepa_mandate?locale=TR&mask=true</code><code class="p">GET /bulk/sepa_mandate?count=5&locale=TR&mask=true</code></div>
+  <div class="term-body" id="term-api-sepa_mandate"><code class="p">GET /generate/sepa_mandate?locale=TR</code><code class="c"># → {"type":"sepa_mandate","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/sepa_mandate?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["sepa_mandate"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/sepa_mandate?locale=TR&mask=true</code><code class="p">GET /bulk/sepa_mandate?count=5&locale=TR&mask=true</code></div>
 </div>
   </div>
 

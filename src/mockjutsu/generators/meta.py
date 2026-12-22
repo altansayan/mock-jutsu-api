@@ -170,6 +170,8 @@ def _is_public_ipv4(a, b, c, d) -> bool:
         return False
     if a == 192 and b == 168:
         return False
+    if a == 100 and 64 <= b <= 127:   # RFC 6598 carrier-grade NAT
+        return False
     return True
 
 
@@ -240,7 +242,7 @@ class MetaGenerator:
         header  = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').decode().rstrip('=')
         payload_dict = {
             "sub": str(uuid.uuid4()),
-            "iss": "https://auth.mockjutsu.dev",
+            "iss": "https://auth.example.com",
             "aud": "mockjutsu-api",
             "iat": now,
             "exp": now + 3600,

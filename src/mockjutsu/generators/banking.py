@@ -20,6 +20,15 @@ BIC_CODES = {
     "RU": ["SABRRUMM", "VTBRRUMM", "ALFARUMM", "RZBSRUMM", "GAZPRUMM", "TICSRUMM", "RAIFRU8T"],
 }
 
+# BIC → national bank code at the start of the IBAN (schwifty bank registry). UK IBANs carry the
+# first four BIC letters instead, so no table is needed there.
+BIC_BANK_CODES = {
+    "TR": {"TCZBTR2A": "00010", "ISBKTRIS": "00064", "AKBKTRIS": "00046", "TVBATR2A": "00015",
+           "DENITRIS": "00134", "TEBUTRIS": "00032"},
+    "DE": {"BELADEBE": "10050000", "INGDDEFF": "50010517", "COBADEFF": "10040010"},
+    "FR": {"BNPAFRPP": "30004", "SOGEFRPP": "30003", "CRLYFRPP": "30002", "CCFRFRPP": "30056"},
+}
+
 # Fictional bank names (locale-aware legal entity names)
 BANK_NAMES = {
     "TR": ["MOCKJ Finans A.Ş.", "AnadoluFinans A.Ş.", "BosphorusBank A.Ş.", "GüvenFinans A.Ş.", "MaviBank A.Ş."],
@@ -133,6 +142,16 @@ class BankingGenerator:
     def _generate_iban(locale):
         fmt = IBAN_FORMATS.get(locale, IBAN_FORMATS["TR"])
         return random_iban(fmt["prefix"])
+
+    @staticmethod
+    def generate_bic_iban(locale="TR"):
+        """(BIC, IBAN) of the same bank; only the country matches where no bank code is known (RU)."""
+        l = locale.upper()
+        if l == "UK":
+            bic = random.choice(BIC_CODES[l])
+            return bic, random_iban("GB", bic[:4])
+        bic, code = random.choice(list(BIC_BANK_CODES[l].items()))
+        return bic, random_iban(l, code)
 
     @staticmethod
     def generate_swift(locale="TR"):

@@ -121,7 +121,7 @@ jutsu.generate('tckn')</pre></div>
 <details class="wim-faq-item"><summary class="wim-faq-q">Mock data ile gerçek veri arasındaki fark nedir?</summary><p class="wim-faq-a">Mock data, gerçek kullanıcı veya işlemlere ait olmayan, yalnızca test amacıyla üretilen sentetik veridir. Gerçek veride KVKK/GDPR riskleri varken mock veride bu riskler yoktur. Mock Jutsu'nun ürettiği veriler format ve checksum açısından geçerlidir ancak hiçbir gerçek kişiye veya hesaba ait değildir.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Mock Jutsu, Faker veya Mimesis'ten nasıl farklıdır?</summary><p class="wim-faq-a">Faker rastgele görünen metin üretir; Mock Jutsu ise IBAN (MOD-97), TCKN (ağırlıklı checksum), Luhn algoritması (kart numaraları) gibi gerçek algoritmalar kullanarak format ve checksum açısından geçerli veri üretir. Bu sayede test verisi gerçek sistemlere entegrasyon senaryolarında da geçer.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">JMeter ile nasıl kullanılır?</summary><p class="wim-faq-a">JMeter Plugins Manager üzerinden 'Mock Jutsu Functions' eklentisini kurun. Ardından Thread Group içinde JSR223 Sampler ekleyin ve tckn(), iban(), cardnum() gibi fonksiyonları test planınızda doğrudan kullanın.</p></details>
-<details class="wim-faq-item"><summary class="wim-faq-q">Zero-dependency ne anlama geliyor?</summary><p class="wim-faq-a">Mock Jutsu'nun çalışması için herhangi bir üçüncü taraf kütüphaneye ihtiyaç yoktur. Tüm algoritmalar saf Python ile yazılmıştır. Bu, güvenlik açığı riskini minimize eder ve herhangi bir ortamda kurulum sorunsuz çalışır.</p></details>
+<details class="wim-faq-item"><summary class="wim-faq-q">Hangi bağımlılıkları var?</summary><p class="wim-faq-a">Tüm veri algoritmaları saf Python standart kütüphanesiyle yazılmıştır. Yalnız komut satırı arayüzü üç küçük paket kullanır (click, rich, pyfiglet); REST API isteğe bağlı 'server' ekiyle gelir. Java kütüphanesinin hiçbir bağımlılığı yoktur.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Üretilen veri gerçek kişilere ait olabilir mi?</summary><p class="wim-faq-a">Hayır. Mock Jutsu yalnızca algoritmik olarak geçerli sahte veri üretir. Üretilen TCKN, IBAN veya kart numaraları gerçek kişi ya da hesaplara ait değildir. Ancak bu veriler format doğrulama testlerinde gerçek veri gibi davranır.</p></details>
 </div>
 <script type="application/ld+json">
@@ -155,10 +155,10 @@ jutsu.generate('tckn')</pre></div>
     },
     {
       "@type": "Question",
-      "name": "Zero-dependency ne anlama geliyor?",
+      "name": "Hangi bağımlılıkları var?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Mock Jutsu'nun çalışması için herhangi bir üçüncü taraf kütüphaneye ihtiyaç yoktur. Tüm algoritmalar saf Python ile yazılmıştır. Bu, güvenlik açığı riskini minimize eder ve herhangi bir ortamda kurulum sorunsuz çalışır."
+        "text": "Tüm veri algoritmaları saf Python standart kütüphanesiyle yazılmıştır. Yalnız komut satırı arayüzü üç küçük paket kullanır (click, rich, pyfiglet); REST API isteğe bağlı 'server' ekiyle gelir. Java kütüphanesinin hiçbir bağımlılığı yoktur."
       }
     },
     {

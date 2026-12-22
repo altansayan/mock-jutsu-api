@@ -63,11 +63,15 @@ class TestX509Cert:
         assert self._cert()['version'] == 3
 
     def test_key_size_valid(self):
-        assert self._cert()['key_size'] in (2048, 4096)
+        sizes = {'sha256WithRSAEncryption': (2048, 3072, 4096), 'ecdsa-with-SHA256': (256,), 'ecdsa-with-SHA384': (384,)}
+        for _ in range(100):
+            cert = self._cert()
+            assert cert['key_size'] in sizes[cert['algorithm']]
+            assert ('ECC' in cert['issuer']) == cert['algorithm'].startswith('ecdsa')
 
     def test_algorithm_valid(self):
         assert self._cert()['algorithm'] in (
-            'sha256WithRSAEncryption', 'ecdsa-with-SHA256'
+            'sha256WithRSAEncryption', 'ecdsa-with-SHA256', 'ecdsa-with-SHA384'
         )
 
     def test_fingerprint_sha256_format(self):

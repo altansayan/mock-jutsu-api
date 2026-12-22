@@ -9,6 +9,7 @@ Uses Python stdlib sre_parse (zero external dependencies).
 import re
 import pytest
 from mockjutsu.core import MockJutsuCore
+from mockjutsu.errors import InvalidParameterError
 
 jutsu = MockJutsuCore()
 
@@ -120,3 +121,22 @@ class TestRegexConstructs:
         for _ in range(20):
             val = jutsu.generate('reverse_regex', pattern=r'^\d{4}$')
             assert re.match(r'^\d{4}$', val), f"Failed: {val!r}"
+
+
+class TestSpecialConstructs:
+    """Every construct either yields a full match or raises — never a silent non-match."""
+
+    @pytest.mark.parametrize("pattern", [
+        r"(a|b|c)-\1", r"(?P<x>\d{3})/(?P=x)", r"(a)?(?(1)b|c)", r"(?=.*\d)(?=.*[A-Z])[A-Za-z\d]{8,12}",
+        r"(?!000)\d{3}", r"\d{3}(?<!00)", r"\bfoo\b", r"(?i)abc[d-f]", r"[^\W\d_]{4}", r"[а-я]{5}",
+        r"^(?:\+90)?5\d{9}$", r"[ -~]{6}",
+    ])
+    def test_result_is_a_full_match(self, pattern):
+        for _ in range(30):
+            assert re.fullmatch(pattern, jutsu.generate("reverse_regex", pattern=pattern))
+
+    @pytest.mark.parametrize("pattern", [r"a(?=b)c", r"foo(?=bar)", r"(?!a)a", r"a^b", r"[", r"\d{100000000}",
+                                         r"(\d{1000}){1000}"])
+    def test_unsatisfiable_pattern_raises(self, pattern):
+        with pytest.raises(InvalidParameterError):
+            jutsu.generate("reverse_regex", pattern=pattern)

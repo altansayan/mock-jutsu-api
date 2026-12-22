@@ -1,6 +1,5 @@
 """
-Generator query parameters shared by every endpoint of both API apps
-(``mockjutsu start-api`` and the Docker image).
+Generator query parameters shared by every REST endpoint.
 
 One definition on purpose: ``/bulk`` used to declare fewer parameters than
 ``/generate`` and FastAPI drops undeclared ones without a word, so
@@ -17,7 +16,7 @@ from mockjutsu.errors import InvalidParameterError
 def generator_params(
     request: Request,
     locale:    Optional[str]   = Query(None, description="TR · UK · US · DE · FR · RU"),
-    prefix:    Optional[str]   = Query(None, description="Text put in front of the value"),
+    prefix:    Optional[str]   = Query(None, max_length=100, description="Text put in front of the value"),
     network:   Optional[str]   = Query(None, description="visa · mastercard (mc) · amex · diners · discover · jcb · unionpay · maestro · mir · troy · rupay"),
     currency:  Optional[str]   = Query(None, description="btc · eth"),
     carrier:   Optional[str]   = Query(None, description="usps · ups · fedex · dhl"),
@@ -27,11 +26,11 @@ def generator_params(
     max:       Optional[float] = Query(None, description="Maximum value for age / balance"),
     amount:    Optional[float] = Query(None, description="Payment amount for psd2_consent"),
     words:     Optional[int]   = Query(None, description="Word count for mnemonic: 12 · 15 · 18 · 21 · 24"),
-    pattern:   Optional[str]   = Query(None, description="Regex pattern for reverse_regex — e.g. [A-Z]{3}\\d{4}"),
-    dims:      Optional[int]   = Query(None, description="Vector dimensions for ai_embedding / ai_vector / ai_sparse_vector"),
-    nnz:       Optional[int]   = Query(None, description="Non-zero entries for ai_sparse_vector"),
-    secret:    Optional[str]   = Query(None, description="HMAC signing key for signature"),
-    payload:   Optional[str]   = Query(None, description="Message to sign for signature"),
+    pattern:   Optional[str]   = Query(None, max_length=200, description="Regex pattern for reverse_regex — e.g. [A-Z]{3}\\d{4}"),
+    dims:      Optional[int]   = Query(None, le=4096, description="Vector dimensions for ai_embedding / ai_vector / ai_sparse_vector"),
+    nnz:       Optional[int]   = Query(None, le=4096, description="Non-zero entries for ai_sparse_vector"),
+    secret:    Optional[str]   = Query(None, max_length=1024, description="HMAC signing key for signature"),
+    payload:   Optional[str]   = Query(None, max_length=10000, description="Message to sign for signature"),
     format:    Optional[str]   = Query(None, description="Color output format: hex · rgb · hsl · name"),
     start:     Optional[str]   = Query(None, description="Start date YYYY-MM-DD for date_between"),
     end:       Optional[str]   = Query(None, description="End date YYYY-MM-DD for date_between"),

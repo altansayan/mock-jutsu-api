@@ -429,6 +429,12 @@ def _keep(v: str) -> str:
     return v
 
 
+
+def _mask_wallet(v: str) -> str:
+    """JSON wallet: private_key, wif and keypair → ***."""
+    return re.sub(r'("(?:private_key|wif|keypair)":\s*")[^"]+', r'\1***', v)
+
+
 _MASKERS = {
     # ── PCI SAD — full redact ──────────────────────────────────────────────
     "cvv3":          lambda v: _mask_cvv(3),
@@ -641,6 +647,13 @@ _MASKERS = {
 
     # ── Misc with mask defined ─────────────────────────────────────────────
     "psd2_consent":  lambda v: v[:12] + "***" if len(v) > 12 else v,
+    # wallets: everything that can sign is hidden, the public key and address stay
+    "btc_wallet":    _mask_wallet,
+    "eth_wallet":    _mask_wallet,
+    "sol_wallet":    _mask_wallet,
+    # GLBA §501 NPI: last 5 digits stay for support reference
+    "policy_number": lambda v: "POL-****-" + v[-5:] if re.fullmatch(r"POL-\d{8}-\d{5,}", v) else v,
+    "claim_number":  lambda v: "CLM-****-" + v[-5:] if re.fullmatch(r"CLM-\d{8}-\d{5,}", v) else v,
     "mnemonic":      lambda v: v.split()[0] + " *** *** ... ***",
     "swift_mt103":   lambda v: re.sub(r"/ACC([A-Z0-9]+)", "/ACC****",
                         re.sub(r"(IBAN[:\s]+)([A-Z]{2}\d{2})([A-Z0-9]+)", r"\1\2****",

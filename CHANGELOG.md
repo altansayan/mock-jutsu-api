@@ -2,7 +2,7 @@
 
 All notable changes to Mock Jutsu are documented here.
 
-## [Unreleased] — planned 1.2.0
+## [1.2.0] - 2026-12-22
 
 A full audit (all 390 types × 6 locales, external validators, published specs)
 found invalid output in a few types and — more often — silent fallbacks on
@@ -18,6 +18,21 @@ values come from the standard, not from Mock Jutsu's own tables.
 - CLI exits with code 1 on invalid input; `--merchant` and `--city` removed (never used).
 - `cardnetwork` returns `MASTERCARD` instead of `MC`; adds `DINERS` and `RUPAY`.
 
+- **One REST API.** The Docker image now serves the same application as `mockjutsu start-api`. Docker users:
+  `/profile`, `/company` and `/template` answer in `result` (was `results`), `/health` says `ok`, `/list` is a flat
+  list, invalid bodies return 422 instead of HTTP 200, `/export` takes `schema` or `types` (was `schema_map`).
+- REST limits: 1,000 records, 100 fields, 100 profiles/companies, `dims`/`nnz` 4,096, `pattern` 200 characters.
+- `reverse_regex` raises for a pattern it cannot fully match; it used to return a non-matching string.
+- E-mail and host names use only domains reserved by RFC 2606; seven of the old ones were real domains.
+- `ubl_invoice`: GİB invoice number (`ABC2026000000001`), no more `IHTIYAT` type, VAT 1/10/20 %, new fields
+  `profile_id`, `withholding_amount`, `payable_amount`.
+- `policy_number` and `claim_number` have an 8-digit sequence; `mockjutsu generate` without a type exits with 2.
+
+### Added
+- `from mockjutsu import jutsu`, `mockjutsu --version`, type marker `py.typed`.
+- `reverse_regex`: backreferences, conditionals, lookarounds.
+- `export(excel_safe=True)` / `--excel-safe` for CSV files opened in a spreadsheet.
+
 ### Fixed
 - `cardnum`: IIN ranges per ISO/IEC 7812 registry — JCB 3528–3589 (≈40% of JCB numbers
   were outside it), Mastercard 2221–2720 added, Discover 644–649, Mir 2200–2204, full Maestro
@@ -31,6 +46,17 @@ values come from the standard, not from Mock Jutsu's own tables.
 - `export(format='csv')`: RFC 4180 quoting; `format='sql'` validates table/column identifiers.
 - `age`: `min == max` returns exactly that value; `min > max` raises.
 - `forex_rate`: accepts `EURUSD`, derives inverse pairs; unsupported pairs raise (were random 0.5–150).
+
+### Fixed — outside-in audit (2026-12-22, second part)
+- `profile`: French NIR carries the profile's sex and birth date; Russian passports are not printed before age 14.
+- `company`: SIRET starts with the SIREN, MERSİS contains the VKN, INN and OGRN name one region, BIC and IBAN
+  belong to one bank (TR, DE, FR, UK; Russian bank codes are not cross-checked).
+- `ubl_invoice` passes the UBL-TR 1.2.1 XSD and the GİB schematron for sales, return, withholding and exempt invoices.
+- `mask=True` hides private key, WIF and keypair of wallets, and policy/claim numbers.
+- `export`: nested values as JSON, SQL `TRUE`/`FALSE`/`NULL`, `3ds_*` columns quoted.
+- `x509_cert`: ECDSA no longer with 2048/4096-bit keys; CA names are fictional.
+- `username`, `email`, `policy_number`, `claim_number`: fewer than 0.5 % repeats in 20,000 values (username was 41 %).
+- `public_ip`, `ipv4`: never from the carrier-grade NAT range 100.64.0.0/10.
 
 ### Fixed — second audit (2026-12-11, rule-by-rule against each standard)
 Payments / banking:

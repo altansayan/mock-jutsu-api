@@ -551,3 +551,27 @@ class TestEdgeCases:
     def test_single_char_name_masked(self):
         result = apply_mask("firstname", "A")
         assert result == "A***"
+
+
+def test_wallet_secrets_are_hidden_and_the_address_stays():
+    import json
+    from mockjutsu.core import jutsu
+    from mockjutsu.masker import apply_mask
+    for t in ("btc_wallet", "eth_wallet", "sol_wallet"):
+        raw = jutsu.generate(t)
+        plain, masked = json.loads(raw), json.loads(apply_mask(t, raw))
+        for key, value in plain.items():
+            assert masked[key] == ("***" if key in ("private_key", "wif", "keypair") else value), (t, key)
+
+
+def test_policy_and_claim_numbers_keep_only_the_last_five_digits():
+    from mockjutsu.masker import apply_mask
+    assert apply_mask("policy_number", "POL-20261222-25678066") == "POL-****-78066"
+    assert apply_mask("claim_number", "CLM-20261222-25678066") == "CLM-****-78066"
+    assert "25678066" not in apply_mask("policy_number", "X25678066")
+
+
+def test_public_ip_is_never_carrier_grade_nat():
+    from mockjutsu.generators.meta import _is_public_ipv4
+    assert not _is_public_ipv4(100, 64, 0, 1) and not _is_public_ipv4(100, 127, 81, 16)
+    assert _is_public_ipv4(100, 63, 0, 1) and _is_public_ipv4(100, 128, 0, 1)

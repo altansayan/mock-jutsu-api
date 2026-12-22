@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="index,follow">
 <title>Mock Jutsu — company | RU</title>
-<meta name="description" content="Generate a complete company profile: name, tax ID, address, phone, IBAN, sector.">
+<meta name="description" content="Generate a complete company profile whose registration number, tax ID, IBAN and BIC belong together.">
 <meta name="author" content="Altan Sezer Ayan (A.S.A)">
 <meta name="keywords" content="mock data, fake data, test data, mockjutsu, mock-jutsu, company">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -27,13 +27,13 @@
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://altansayan.github.io/mock-jutsu-api/HOW-TO/RU/FUNCTION/company-RU.html">
 <meta property="og:title" content="Mock Jutsu — company | RU">
-<meta property="og:description" content="Generate a complete company profile: name, tax ID, address, phone, IBAN, sector.">
+<meta property="og:description" content="Generate a complete company profile whose registration number, tax ID, IBAN and BIC belong together.">
 <meta property="og:image" content="https://altansayan.github.io/mock-jutsu-api/assets/banner.png">
 <meta property="og:site_name" content="Mock Jutsu">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="https://altansayan.github.io/mock-jutsu-api/HOW-TO/RU/FUNCTION/company-RU.html">
 <meta name="twitter:title" content="Mock Jutsu — company | RU">
-<meta name="twitter:description" content="Generate a complete company profile: name, tax ID, address, phone, IBAN, sector.">
+<meta name="twitter:description" content="Generate a complete company profile whose registration number, tax ID, IBAN and BIC belong together.">
 <meta name="twitter:image" content="https://altansayan.github.io/mock-jutsu-api/assets/banner.png">
 <meta name="twitter:creator" content="@altansezerayan">
 <script type="application/ld+json">{
@@ -42,7 +42,7 @@
     {
       "@type": "TechArticle",
       "headline": "Mock Jutsu — company — RU",
-      "description": "Generate a complete company profile: name, tax ID, address, phone, IBAN, sector.",
+      "description": "Generate a complete company profile whose registration number, tax ID, IBAN and BIC belong together.",
       "url": "https://altansayan.github.io/mock-jutsu-api/HOW-TO/RU/FUNCTION/company-RU.html",
       "inLanguage": "ru",
       "author": {
@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate company"
+          "text": "mockjutsu company"
         }
       ]
     }
@@ -223,7 +223,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
 
 <p>Алгоритмы, заложенные в mock-jutsu, гарантируют соответствие генерируемых данных международным и региональным стандартам. Например, поле IBAN формируется с учетом правил валидации контрольных сумм, а налоговые номера (VKN) имитируют структуру реальных идентификаторов. Это критически важно для тестирования модулей финансовой отчетности и платежных шлюзов, где некорректный формат данных может привести к ложноположительным результатам. Поле sector позволяет имитировать разнообразие рыночных ниш — от технологических стартапов до промышленных гигантов, что помогает проверять логику фильтрации и сегментации в бизнес-приложениях.</p>
 
-<p>Интеграция функции в рабочий процесс максимально упрощена благодаря поддержке различных интерфейсов. Разработчики на Python могут вызывать команду через jutsu.generate('company'), что идеально подходит для создания динамических фикстур в Unit-тестах. Для задач автоматизации и быстрого наполнения баз данных предусмотрен CLI-интерфейс: достаточно выполнить mockjutsu generate company в терминале. Кроме того, поддержка JMeter через синтаксис ${__mockjutsu(company,)} позволяет генерировать уникальные профили компаний в режиме реального времени при проведении нагрузочного тестирования, исключая дублирование записей и кэширование на стороне сервера.</p>
+<p>Интеграция функции в рабочий процесс максимально упрощена благодаря поддержке различных интерфейсов. Разработчики на Python могут вызывать команду через jutsu.company(), что идеально подходит для создания динамических фикстур в Unit-тестах. Для задач автоматизации и быстрого наполнения баз данных предусмотрен CLI-интерфейс: достаточно выполнить mockjutsu company в терминале. Кроме того, поддержка JMeter через синтаксис ${__mockjutsu(company,)} позволяет генерировать уникальные профили компаний в режиме реального времени при проведении нагрузочного тестирования, исключая дублирование записей и кэширование на стороне сервера.</p>
 
 <p>Использование mock-jutsu для генерации профилей компаний существенно ускоряет цикл разработки и повышает безопасность процесса. Тестовые данные, созданные библиотекой, позволяют командам работать в изолированной среде, не используя конфиденциальную информацию реальных клиентов, что соответствует принципам GDPR и современным стандартам кибербезопасности. В конечном итоге, функция company помогает заранее выявить ошибки в UI-верстке, логике обработки транзакций и интеграционных сценариях, обеспечивая стабильность и надежность выпускаемого программного обеспечения.</p></div>
 
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-company')">copy</button>
   </div>
-  <div class="term-body" id="term-py-company"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('company', locale='TR')</code><code class="py">jutsu.bulk('company', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['company'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('company', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-company"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.company(locale='DE')</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-company')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-company"><code class="jm">${__mockjutsu(company,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: company</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(company,DE)}</code></div>
+  <div class="term-body" id="term-jm-company"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-company')">copy</button>
   </div>
-  <div class="term-body" id="term-api-company"><code class="p">GET /generate/company?locale=TR</code><code class="c"># → {"type":"company","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/company?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["company"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-company"><code class="p">GET /company?locale=DE</code><code class="p">GET /company?locale=FR&count=5</code></div>
 </div>
   </div>
 

@@ -26,12 +26,12 @@ class ComplianceGenerator:
 
         if dt == 'policy_number':
             date_part = datetime.now().strftime('%Y%m%d')
-            seq = random.randint(10000, 99999)
+            seq = random.randint(10000000, 99999999)
             return f"POL-{date_part}-{seq}"
 
         if dt == 'claim_number':
             date_part = datetime.now().strftime('%Y%m%d')
-            seq = random.randint(10000, 99999)
+            seq = random.randint(10000000, 99999999)
             return f"CLM-{date_part}-{seq}"
 
         if dt == 'pep_status':

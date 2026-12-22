@@ -84,7 +84,7 @@
         {
           "@type": "HowToStep",
           "name": "Generate",
-          "text": "mockjutsu generate profile"
+          "text": "mockjutsu profile"
         }
       ]
     }
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">API Python</span>
     <button class="copy-btn" onclick="copyTerm('term-py-profile')">copy</button>
   </div>
-  <div class="term-body" id="term-py-profile"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('profile', locale='TR')</code><code class="py">jutsu.bulk('profile', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['profile'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --count parameter</code><code class="py">jutsu.generate('profile', count='int', locale='TR')</code></div>
+  <div class="term-body" id="term-py-profile"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.profile(locale='TR')</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-profile')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-profile"><code class="jm">${__mockjutsu(profile,TR)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu</code><code class="c"># Parameter 1: profile</code><code class="c"># Parameter 2: locale (TR/UK/US/DE/FR/RU)</code><code class="jm">${__mockjutsu(profile,DE)}</code></div>
+  <div class="term-body" id="term-jm-profile"><code class="c"># Not a JMeter function: call the data type functions or the REST API instead</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-profile')">copy</button>
   </div>
-  <div class="term-body" id="term-api-profile"><code class="p">GET /generate/profile?locale=TR</code><code class="c"># → {"type":"profile","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/profile?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["profile"],"count":1,"locale":"TR"}</code></div>
+  <div class="term-body" id="term-api-profile"><code class="p">GET /profile?locale=TR</code><code class="p">GET /profile?locale=DE&count=5</code></div>
 </div>
   </div>
 

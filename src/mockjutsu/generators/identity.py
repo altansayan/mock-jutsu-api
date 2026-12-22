@@ -69,9 +69,11 @@ class IdentityGenerator:
         return "".join(map(str, base))
 
     @staticmethod
-    def generate_ru_inn_corporate():
-        """Russian Corporate Tax ID (INN) — 10 digits, 1 check digit."""
+    def generate_ru_inn_corporate(region=None):
+        """Russian Corporate Tax ID (INN) — 10 digits (the first two are the region), 1 check digit."""
         base = [random.randrange(10) for _ in range(9)]
+        if region:
+            base[:2] = divmod(region, 10)
         weights = [2, 4, 10, 3, 5, 9, 4, 6, 8]
         control = sum(a * b for a, b in zip(base, weights)) % 11 % 10
         base.append(control)
@@ -216,9 +218,9 @@ class IdentityGenerator:
             return f"{digits[:3]} {digits[3:6]} {digits[6:]}"
 
     @staticmethod
-    def generate_tr_mersis():
+    def generate_tr_mersis(vkn=None):
         """Turkish MERSİS company registration — 16 digits (VKN-based)."""
-        vkn    = IdentityGenerator.generate_tr_vkn()
+        vkn    = vkn or IdentityGenerator.generate_tr_vkn()
         suffix = f"{random.randrange(100000):05d}"
         return f"{vkn}0{suffix}"
 
@@ -372,12 +374,31 @@ class IdentityGenerator:
         return "".join(map(str, base + [luhn_check_digit(base)]))
 
     @staticmethod
-    def generate_fr_siret():
+    def generate_fr_siret(siren=None):
         """French SIRET — Luhn-valid SIREN (9) + NIC (4) + Luhn check (1) = 14 digits."""
-        siren = [int(c) for c in IdentityGenerator.generate_fr_siren()]
+        siren = [int(c) for c in siren or IdentityGenerator.generate_fr_siren()]
         nic   = [random.randrange(10) for _ in range(4)]
         base  = siren + nic
         return "".join(map(str, base + [luhn_check_digit(base)]))
+
+    @staticmethod
+    def generate_fr_nir(gender=None, born=None):
+        """French NIR — sex (1 male, 2 female) + birth YYMM + département + commune + order + key (97 − n mod 97)."""
+        sex = {'male': 1, 'female': 2}.get(gender) or random.randrange(2) + 1
+        yy, month = (born.year % 100, born.month) if born else (random.randrange(60) + 40, random.randint(1, 12))
+        base = (f"{sex}{yy:02d}{month:02d}"
+                f"{random.randrange(95) + 1:02d}{random.randrange(999) + 1:03d}{random.randrange(999) + 1:03d}")
+        return f"{base}{97 - (int(base) % 97):02d}"
+
+    @staticmethod
+    def generate_ru_passport(born=None):
+        """Russian internal passport — OKATO region (2) + form print year (2, forms since 1997) + 6 digits.
+
+        Issued from age 14, so the print year is never earlier than that birthday.
+        """
+        first = max(1997, born.year + 14) if born else 1997
+        year  = random.randint(first, max(first, datetime.now().year))
+        return f"{random.choice(_RU_OKATO_REGIONS):02d}{year % 100:02d} {random.randrange(900000) + 100000}"
 
     @staticmethod
     def generate_fr_tva():
@@ -418,10 +439,10 @@ class IdentityGenerator:
     # ── RU ──────────────────────────────────────────────────────────────────────
 
     @staticmethod
-    def generate_ru_ogrn():
+    def generate_ru_ogrn(region=None):
         """Russian OGRN (Primary State Registration) — 13 digits, checksum mod 11."""
         year   = random.randrange(23) + 2
-        region = random.randrange(79) + 1
+        region = region or random.randrange(79) + 1
         seq    = random.randrange(9999999) + 1
         base   = f"1{year:02d}{region:02d}{seq:07d}"
         check  = (int(base) % 11) % 10
@@ -551,19 +572,12 @@ class IdentityGenerator:
 
         if dt == 'nationalid':
             if l == 'RU':
-                # Internal passport: series = OKATO region (2) + form print year (2, forms since 1997)
-                region = random.choice(_RU_OKATO_REGIONS)
-                yy = random.choice([97, 98, 99] + list(range(0, datetime.now().year % 100 + 1)))
-                return f"{region:02d}{yy:02d} {random.randrange(900000) + 100000}"
+                return self.generate_ru_passport()
             if l == 'US':
                 return self.generate_us_ssn()
             if l == 'UK':
                 return self.generate_uk_ni()
-            if l == 'FR':
-                month = random.randint(1, 12)
-                base = (f"{random.randrange(2) + 1}{random.randrange(60) + 40:02d}{month:02d}"
-                        f"{random.randrange(95) + 1:02d}{random.randrange(999) + 1:03d}{random.randrange(999) + 1:03d}")
-                return f"{base}{97 - (int(base) % 97):02d}"
+            if l == 'FR': return self.generate_fr_nir()
             if l == 'DE':
                 return self.generate_de_steuer_id()
             return self.generate_tr_id()
@@ -651,11 +665,7 @@ class IdentityGenerator:
             if l == 'US': return self.generate_us_ssn()
             if l == 'UK': return self._generate_uk_nhs_number()
             if l == 'DE': return self.generate_de_rvn()
-            if l == 'FR':
-                month = random.randint(1, 12)
-                base = (f"{random.randrange(2) + 1}{random.randrange(60) + 40:02d}{month:02d}"
-                        f"{random.randrange(95) + 1:02d}{random.randrange(999) + 1:03d}{random.randrange(999) + 1:03d}")
-                return f"{base}{97 - (int(base) % 97):02d}"
+            if l == 'FR': return self.generate_fr_nir()
             if l == 'RU': return self.generate_ru_snils()
             return self.generate_tr_sgk()
 

@@ -31,6 +31,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _docker_app():
+    """What the Docker image serves (granian api.main:app); must be the packaged app itself."""
     spec = importlib.util.spec_from_file_location("docker_api_main", ROOT / "api" / "main.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -40,6 +41,10 @@ def _docker_app():
 from mockjutsu.api.main import app as start_api_app  # noqa: E402
 
 APPS = {"start-api": TestClient(start_api_app), "docker": TestClient(_docker_app())}
+
+
+def test_docker_image_serves_the_packaged_app():
+    assert _docker_app() is start_api_app
 
 
 def _id(c):

@@ -227,7 +227,7 @@ INVALID = [
 def port_rows(sep="|"):
     """(id, type, locale, qualifier) rows; ids ≥ 10000 are INVALID, ≥ 20000 PORT_ONLY."""
     def q(t, text):
-        return text.replace("|", sep) if t in ("balance", "date_between", "ai_sparse_vector") else text
+        return text.replace("|", sep) if t in ("balance", "date_between", "ai_sparse_vector", "signature") else text
     for c in CASES:
         if c["q"] is not None:
             yield c["id"], c["t"], c["loc"], q(c["t"], c["q"])

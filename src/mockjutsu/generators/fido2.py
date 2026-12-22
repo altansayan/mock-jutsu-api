@@ -61,17 +61,17 @@ def _b64url(data: bytes) -> str:
 
 _RP_IDS = [
     'example.com',
-    'login.acme.io',
-    'auth.mockjutsu.dev',
-    'accounts.test.org',
+    'login.example.com',
+    'auth.example.net',
+    'accounts.example.org',
     'secure.app.localhost',
 ]
 
 _ORIGINS = {
     'example.com':          'https://example.com',
-    'login.acme.io':        'https://login.acme.io',
-    'auth.mockjutsu.dev':   'https://auth.mockjutsu.dev',
-    'accounts.test.org':    'https://accounts.test.org',
+    'login.example.com':    'https://login.example.com',
+    'auth.example.net':     'https://auth.example.net',
+    'accounts.example.org': 'https://accounts.example.org',
     'secure.app.localhost': 'http://localhost:3000',
 }
 

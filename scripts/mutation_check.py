@@ -49,6 +49,13 @@ MUTANTS = [
      '"US": {"prefix": "+1",  "carriers": {"212": 7,', '"US": {"prefix": "+1",  "carriers": {"555": 7,', "phone"),
     ("NPI first digit 0–9", G / "generators/health.py",
      "base = [random.choice((1, 2))]", "base = [random.randrange(10)]", "npi"),
+    ("UBL invoice number not in GİB form", G / "generators/ubl.py",
+     'return f"{unit}{year}{random.randint(1, 999999999):09d}"',
+     'return f"INV-{year}-{random.randint(1, 999999999):09d}"', "ubl_invoice"),
+    ("ECDSA certificate with RSA key size", G / "generators/security.py",
+     '("ecdsa-with-SHA256", [256], [', '("ecdsa-with-SHA256", [2048], [', "x509_cert"),
+    ("e-mail at a real domain", G / "generators/communication.py",
+     '"TR": ["posta.example.com",', '"TR": ["posta.com",', "email"),
 ]
 
 

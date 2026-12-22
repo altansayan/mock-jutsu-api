@@ -9,6 +9,7 @@ import os
 import sys
 
 import click
+from mockjutsu import __version__
 from mockjutsu.core import jutsu
 
 
@@ -240,8 +241,8 @@ _REFERENCE = [
     ('can_frame'       , 'Automotive'   , False, 'frame_type:standard | can_id:0x1A2 | dlc:4 | data_hex:DEADBEEF | crc15:12345 | socketcan:1A2#DEADBEEF', 'generate can_frame', 'Raw CAN Bus frame (ISO 11898-1): standard (11-bit) or extended (29-bit) ID, DLC 0-8, CRC-15 polynomial 0xC599 verified over SOF+ID+Control+Data. SocketCAN notation.', '-'),
     ('obd2_response'   , 'Automotive'   , False, 'ecu_id:7E8 | rpm:2500.0 | speed_kmh:80 | coolant:90C | dtcs:[] | pids:[{pid:0C,crc15:...}]', 'generate obd2_response', 'OBD-II live snapshot (SAE J1979 / ISO 15765-4): Mode 01 PIDs (RPM, Speed, Coolant, Throttle, Engine Load, Fuel Level). Each PID is a CAN frame (0x7E8) with verified CRC-15. Optional DTCs.', '-'),
     ('--E-Invoice--'   , ''             , False, ''                           , ''                              , '', ''),
-    ('ubl_invoice'     , 'EInvoice'     , False, 'invoice_id:INV-2026-00001 | uuid:UUID | currency:TRY | tax_rate:18 | net:1000.00 | gross:1180.00 | xml:<?xml...Invoice...', 'generate ubl_invoice', 'OASIS UBL 2.1 Invoice XML (Turkey GIB e-fatura): consistent amounts (net+tax=gross), 1-5 line items, INV-YYYY-NNNNN ID, uppercase UUID, TaxTotal, LegalMonetaryTotal.', '-'),
-    ('xmldsig'         , 'EInvoice'     , False, 'sig_id:Signature-A1B2C3D4 | digest_value:44-char-base64 | signature_value:344-char-base64 | xml:<ds:Signature...', 'generate xmldsig', 'W3C XML Digital Signature (XMLDSig) enveloped: RSA-SHA256 signature, SHA-256 digest, C14N canonicalization. DigestValue=44 chars (32 bytes), SignatureValue=344 chars (256 bytes).', '-'),
+    ('ubl_invoice'     , 'EInvoice'     , False, 'invoice_id:MJT2026000000001 | uuid:UUID | currency:TRY | tax_rate:20 | net:1000.00 | gross:1200.00 | xml:<?xml...Invoice...', 'generate ubl_invoice', 'Turkish e-fatura (UBL-TR 1.2, unsigned): SATIS, IADE, TEVKIFAT or ISTISNA with the elements the GIB schematron requires, 16-character invoice number, consistent amounts, 1-5 lines.', '-'),
+    ('xmldsig'         , 'EInvoice'     , False, 'sig_id:Signature-A1B2C3D4 | digest_value:44-char-base64 | signature_value:344-char-base64 | xml:<ds:Signature...', 'generate xmldsig', 'W3C XML Digital Signature (XMLDSig) enveloped: RSA-SHA256 signature, SHA-256 digest, C14N canonicalization. DigestValue=44 chars (32 bytes), SignatureValue=344 chars (256 bytes). Structure only: the digest and signature are random and do not verify.', '-'),
     ('--GameDev--'     , ''             , False, ''                           , ''                              , '', ''),
     ('quaternion'     , 'GameDev'      , False, '{"x":0.12345678,"y":0.45678901,"z":0.78901234,"w":0.34567890,"magnitude":1.0,"euler_degrees":{"pitch":12.3,"yaw":45.6,"roll":78.9}}', 'generate quaternion', 'L2-normalized unit quaternion (Gaussian sampling): sqrt(x²+y²+z²+w²)=1.0. Pre-computed Euler angles (ZYX, degrees). Unity/Unreal compatible.', '-'),
     ('navmesh_path'   , 'GameDev'      , False, '{"start":{"x":10.5,"y":0.0,"z":20.3},"end":{...},"waypoints":[...],"total_distance":87.3,"waypoint_count":8}', 'generate navmesh_path', 'A*-compatible NavMesh waypoint path: 3-15 waypoints, random heading ±60° turns, 5-25 unit steps, terrain height bounded ±5. start=waypoints[0], end=waypoints[-1].', '-'),
@@ -254,7 +255,7 @@ _REFERENCE = [
     ('--PenTest--'    , ''             , False, ''                           , ''                              , '', ''),
     ('jwt_attack'     , 'PenTest'      , False, '{"token":"eyJ...","attack_type":"none_alg","description":"..."}', 'generate jwt_attack', 'Crafted JWT attack payloads: none_alg (CVE bypass), expired, invalid_signature (bit-flip), alg_confusion (RS256/HS256), kid_injection (path/SQL), empty_password.', '-'),
     ('asn1_fuzz'      , 'PenTest'      , False, '{"hex":"3008...","fuzz_type":"truncated","length":10}', 'generate asn1_fuzz', 'ASN.1/DER malformed payloads: truncated, overflow_length (long-form 0x82), wrong_tag, nested_mismatch, zero_length, random_bytes.', '-'),
-    ('reverse_regex'   , 'Meta'         , False, 'A4F-2819'               , 'generate reverse_regex'         , 'Reverse regex engine: generates a string matching any regex pattern (use --pattern flag).', '--pattern ([A-Z]{3}\\d{4})'),
+    ('reverse_regex'   , 'Meta'         , False, 'A4F-2819'               , 'generate reverse_regex'         , 'Reverse regex engine: generates a string that fully matches the pattern (--pattern), including backreferences and lookarounds; an unsatisfiable pattern is an error.', '--pattern ([A-Z]{3}\\d{4})'),
     ('phone'          , 'Contact'      , True , '+905325551234'         , 'generate phone --locale TR'    , 'Full E.164 formatted telephone number.', '-'),
     ('phone_country'  , 'Contact'      , True , '+90'                   , 'generate phone_country --locale TR', 'International telephone country dial code.', '-'),
     ('phone_area'     , 'Contact'      , True , '532'                   , 'generate phone_area --locale TR', 'Localized telephone area/operator code.', '-'),
@@ -264,7 +265,7 @@ _REFERENCE = [
     ('address_full'   , 'Contact'      , True , 'Istanbul, Bagdat Cad.' , 'generate address_full --locale TR', 'Complete mailing address for the specified locale.', '-'),
     ('postalcode'     , 'Contact'      , True , '34500'                 , 'generate postalcode --locale TR', 'Locale-specific postal/zip code format.', '-'),
     ('plate'          , 'Contact'      , True , '34 ABC 123'            , 'generate plate --locale TR'    , 'Vehicle license plate format for the specified country.', '-'),
-    ('email'          , 'Contact'      , True , 'user42@gmail.com'      , 'generate email --locale TR'    , 'Randomized email address using common domains.', '-'),
+    ('email'          , 'Contact'      , True , 'user42@posta.example.com'    , 'generate email --locale TR'    , 'Email address on a reserved example.com/.net/.org domain (RFC 2606): never reaches a real mailbox.', '-'),
     ('swift'          , 'Banking'      , True , 'DEUTDEDB'              , 'generate swift --locale TR'    , 'ISO 9362 Business Identifier Code (BIC/SWIFT).', '-'),
     ('bic'            , 'Banking'      , True , 'DEUTDEDB'              , 'generate bic --locale TR'      , 'Alias for SWIFT/BIC code.', '-'),
     ('sort_code'      , 'Banking'      , False, '20-00-00'              , 'generate sort_code'            , 'UK 6-digit bank sort code format.', '-'),
@@ -348,7 +349,7 @@ _REFERENCE = [
     ('sedol'          , 'CapMarkets(Trading)'   , False, '0263494'               , 'generate sedol'                , 'Stock Exchange Daily Official List (UK).', '-'),
     ('lei'            , 'CapMarkets(Trading)'   , False, '529900T8BM49AURSDO55'  , 'generate lei'                  , 'Legal Entity Identifier (ISO 17442).', '-'),
     ('fix_message'    , 'CapMarkets(Trading)'   , False, '8=FIX.4.4|9=...|35=D|...|10=NNN|', 'generate fix_message'          , 'FIX Protocol 4.4 New Order Single (MsgType=D) with valid BodyLength and CheckSum.', '-'),
-    ('psd2_consent'   , 'CapMarkets(Trading)'   , True , 'eyJhbGci...<JWS>'               , 'generate psd2_consent --locale UK --amount 250.00', 'PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS (HMAC-SHA256).', '--amount (float)'),
+    ('psd2_consent'   , 'CapMarkets(Trading)'   , True , 'eyJhbGci...<JWS>'               , 'generate psd2_consent --locale UK --amount 250.00', 'PSD2 / UK Open Banking v3.1 Payment Consent — compact JWS, header alg PS256. Structure only: the signature does not verify.', '--amount (float)'),
     ('stock_ticker'   , 'CapMarkets(Trading)'   , False, 'NVDA'                           , 'generate stock_ticker'         , 'Stock ticker symbol: 1–5 uppercase letters (equity identifiers).', '-'),
     ('figi'           , 'CapMarkets(Trading)'   , False, 'BBG000BLNNH1'                   , 'generate figi'                 , 'Financial Instrument Global Identifier (OpenFIGI): 2-letter + G + 8 NSIN + 1 Luhn check.', '-'),
     ('forex_pair'     , 'CapMarkets(Trading)'   , False, 'EUR/USD'                        , 'generate forex_pair'           , 'Foreign exchange currency pair: BASE/QUOTE using ISO 4217 codes.', '-'),
@@ -364,8 +365,8 @@ _REFERENCE = [
     ('portfolio_id_masked', 'CapMarkets(Trading)', False, 'PRTF-****B2C3'               , 'generate portfolio_id_masked'  , 'Masked portfolio ID — last 4 chars of suffix visible (MiFID II Art. 25 internal reference).', '-'),
     ('nsin'           , 'CapMarkets(Trading)'   , True , 'US37833100'                     , 'generate nsin --locale US'     , 'National Securities Identifying Number: CUSIP (US), SEDOL (UK), or 9-char alphanumeric.', '-'),
     ('--Compliance--'   , ''             , False, ''                      , ''                              , '', ''),
-    ('policy_number'  , 'Compliance'   , False, 'POL-20241201-54321'    , 'generate policy_number'        , 'Insurance/financial policy number: POL-YYYYMMDD-NNNNN.', '-'),
-    ('claim_number'   , 'Compliance'   , False, 'CLM-20241201-54321'    , 'generate claim_number'         , 'Insurance claim number: CLM-YYYYMMDD-NNNNN.', '-'),
+    ('policy_number'  , 'Compliance'   , False, 'POL-20241201-54321098'   , 'generate policy_number'        , 'Insurance/financial policy number: POL-YYYYMMDD-NNNNNNNN.', '-'),
+    ('claim_number'   , 'Compliance'   , False, 'CLM-20241201-54321098'   , 'generate claim_number'         , 'Insurance claim number: CLM-YYYYMMDD-NNNNNNNN.', '-'),
     ('pep_status'     , 'Compliance'   , False, 'Not PEP'               , 'generate pep_status'           , 'Politically Exposed Person status: Not PEP, PEP, RCA, Former PEP, Unknown.', '-'),
     ('aml_risk_rating', 'Compliance'   , False, 'Low'                   , 'generate aml_risk_rating'      , 'Anti-Money Laundering risk rating: Low, Medium, High, Critical.', '-'),
     ('cdd_level'      , 'Compliance'   , False, 'Standard'              , 'generate cdd_level'            , 'Customer Due Diligence level: Standard, Enhanced, Simplified.', '-'),
@@ -411,8 +412,8 @@ _REFERENCE = [
     ('timezone'       , 'Location'     , True , 'Europe/Istanbul'       , 'generate timezone --locale TR' , 'IANA/Olson timezone identifiers.', '-'),
     ('country_code'   , 'Location'     , True , 'TR'                    , 'generate country_code --locale TR', 'ISO 3166-1 alpha-2 country codes.', '-'),
     ('coordinates'    , 'Location'     , True , '39.925533,32.866287'   , 'generate coordinates --locale TR', 'Combined Lat/Long coordinate pairs.', '-'),
-    ('username'       , 'Social'       , False, 'cooldev42'             , 'generate username'             , 'Social media profile usernames.', '-'),
-    ('handle'         , 'Social'       , False, '@cooldev42'            , 'generate handle'               , 'Social media profile handle with @ prefix.', '-'),
+    ('username'       , 'Social'       , False, 'cooldev42077'            , 'generate username'             , 'Social media profile usernames.', '-'),
+    ('handle'         , 'Social'       , False, '@cooldev42077'           , 'generate handle'               , 'Social media profile handle with @ prefix.', '-'),
     ('hashtag'        , 'Social'       , False, '#mockjutsu'            , 'generate hashtag'              , 'Trending social media hashtags.', '-'),
     ('bio'            , 'Social'       , False, 'Building the future...' , 'generate bio'                 , 'Social media profile biography text.', '-'),
     ('follower_count' , 'Social'       , False, '14273'                 , 'generate follower_count'       , 'Simulated follower/subscriber counts.', '-'),
@@ -551,8 +552,8 @@ _REFERENCE = [
     ('bulk'           , 'Commands'     , True , '["45678901234","98701234567",...]', 'bulk tckn --count 10 --locale TR', 'Generate N values of any single type. Supports all --generate flags (--network, --currency, --locale, etc.).', '--count (int)'),
     ('template'       , 'Commands'     , True , '{"fullname":"Emre Kaya","tckn":"45678901234","phone":"+905321234567"}', 'template fullname tckn phone --locale TR', 'Combine multiple data types into one structured record. Output as JSON, CSV or SQL INSERT.', '--count (int), --format (json|csv|sql), --table (string)'),
     ('export'         , 'Commands'     , True , 'fullname,tckn,phone\n"Emre Kaya","45678901234","+905321234567"', 'export fullname tckn phone --count 10 --format csv --locale TR', 'Bulk export multiple types as JSON array, CSV file or SQL INSERT statements.', '--count (int), --format (json|csv|sql), --table (string)'),
-    ('profile'        , 'Commands'     , True , '{"fullname":"Emre Kaya","tckn":"45678901234","phone":"+90532...","email":"...","address":"...","birthdate":"1990-05-14","gender":"Male"}', 'profile --locale TR', 'Generate a complete person profile: fullname, national ID, phone, email, address, birthdate, gender.', '--count (int)'),
-    ('company'        , 'Commands'     , True , '{"name":"Fischer Tech. GmbH","vkn":"1234567890","address":"...","phone":"...","iban":"DE...","sector":"Technology"}', 'company --locale DE', 'Generate a complete company profile: name, tax ID, address, phone, IBAN, sector.', '--count (int)'),
+    ('profile'        , 'Commands'     , True , '{"fullname":"Emre Kaya","tckn":"45678901234","phone":"+90532...","email":"...","address":"...","birthdate":"1990-05-14","gender":"M"}', 'profile --locale TR', 'Generate a complete person profile: fullname, national ID, phone, email, address, birthdate, gender.', '--count (int)'),
+    ('company'        , 'Commands'     , True , '{"name":"Fischer Tech. GmbH","employer_id":"HRB 12345","tax_id":"DE...","iban":"DE...","bic":"...","phone":"...","address":"..."}', 'company --locale DE', 'Generate a complete company profile whose registration number, tax ID, IBAN and BIC belong together.', '--count (int)'),
 ]
 
 # Category display order
@@ -634,6 +635,7 @@ class _MockJutsuGroup(click.Group):
 
 
 @click.group(cls=_MockJutsuGroup, invoke_without_command=True)
+@click.version_option(__version__, prog_name='mockjutsu')
 @click.pass_context
 def main(ctx):
     """Mock Jutsu - The Ultimate Algorithmic Mock Data Engine"""
@@ -686,8 +688,7 @@ def _given(params):
 def generate(data_type, bin8, mask, **params):
     """Generate mock data.  Example: mockjutsu generate tckn --locale TR"""
     if not data_type:
-        click.echo("Error: specify a type. Run 'mockjutsu list' to see all types.")
-        return
+        raise click.UsageError("specify a type. Run 'mockjutsu list' to see all types.")
     result = jutsu.generate(data_type, **_given(params))
     if mask:
         from mockjutsu.masker import apply_mask
@@ -849,7 +850,9 @@ def _records(types, count, locale, mask):
     records = jutsu.template({t: t for t in types}, count=count, locale=locale)
     if mask:
         from mockjutsu.masker import apply_mask
-        records = [{k: apply_mask(k, str(v)) for k, v in rec.items()} for rec in records]
+        # values no rule touches keep their type (numbers and booleans stay unquoted)
+        records = [{k: v if (m := apply_mask(k, str(v))) == str(v) else m for k, v in rec.items()}
+                   for rec in records]
     return records
 
 
@@ -881,10 +884,12 @@ def template(types, count, locale, fmt, table, mask):
 @click.option('--format', 'fmt', default='json', help='Output format: json csv sql')
 @click.option('--table',  default='records', help='Table name (SQL only)')
 @click.option('--mask',   is_flag=True, default=False, help='Mask PII/sensitive fields per applicable regulation')
-def export_cmd(types, count, locale, fmt, table, mask):
+@click.option('--excel-safe', is_flag=True, default=False, help="CSV only: put ' before values starting with = + - @ (spreadsheet formulas)")
+def export_cmd(types, count, locale, fmt, table, mask, excel_safe):
     """Export records as JSON/CSV/SQL.  Example: mockjutsu export fullname tckn phone --count 5"""
     records = _records(types, count, locale, mask)
-    click.echo(jutsu.export({t: t for t in types}, format=fmt, locale=locale, table=table, records=records))
+    click.echo(jutsu.export({t: t for t in types}, format=fmt, locale=locale, table=table, records=records,
+                            excel_safe=excel_safe))
 
 
 @main.command(name='start-api')

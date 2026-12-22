@@ -4,6 +4,7 @@ Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
 import random
+from datetime import date
 import unicodedata
 
 from .masker import apply_mask
@@ -597,14 +598,24 @@ class MockJutsuCore:
             if l == 'RU' else f"{fn} {ln}"
         )
 
+        # National IDs that encode sex or birth date must agree with the profile.
+        birthdate = self.identity.generate('birthdate')
+        born      = date.fromisoformat(birthdate)
+        if l == 'FR':
+            nationalid = self.identity.generate_fr_nir(gender, born)
+        elif l == 'RU':
+            nationalid = self.identity.generate_ru_passport(born)
+        else:
+            nationalid = self.identity.generate('nationalid', locale=l)
+
         return {
             "id":         str(self.meta.generate('uuid')),
             "firstname":  fn,
             "lastname":   ln,
             "fullname":   fullname,
             "gender":     gender[0].upper(),
-            "birthdate":  self.identity.generate('birthdate'),
-            "nationalid": self.identity.generate('nationalid', locale=l),
+            "birthdate":  birthdate,
+            "nationalid": nationalid,
             "phone":      self.comm.generate('phone', locale=l),
             "email":      email,
             "address":    self.comm.generate('address_full', locale=l),
@@ -616,21 +627,43 @@ class MockJutsuCore:
     def company(self, locale='TR'):
         """Generate a complete company profile for a given locale."""
         l = normalise_locale(locale)
+
+        # Registration number, tax number, BIC and IBAN describe the same company and bank.
+        tax_id = self.identity.generate('taxid', locale=l)
+        if l == 'TR':
+            employer_id = self.identity.generate_tr_mersis(tax_id)
+        elif l == 'FR':
+            employer_id = self.identity.generate_fr_siret(tax_id)
+        elif l == 'RU':
+            region      = random.randint(1, 79)
+            tax_id      = self.identity.generate_ru_inn_corporate(region)
+            employer_id = self.identity.generate_ru_ogrn(region)
+        else:
+            employer_id = self.identity.generate('employer_id', locale=l)
+        if l in ('US', 'RU'):   # no IBAN (US) or no verifiable bank-code table (RU)
+            bic, iban = self.banking.generate('swift', locale=l), self.financial.generate('iban', locale=l)
+        else:
+            bic, iban = self.banking.generate_bic_iban(l)
         return {
             "id":          str(self.meta.generate('uuid')),
             "name":        self.corporate.generate('company_name', locale=l),
-            "employer_id": self.identity.generate('employer_id',  locale=l),
-            "tax_id":      self.identity.generate('taxid',         locale=l),
-            "iban":        self.financial.generate('iban',         locale=l),
-            "bic":         self.banking.generate('swift',          locale=l),
-            "phone":       self.comm.generate('phone',             locale=l),
-            "address":     self.comm.generate('address_full',      locale=l),
+            "employer_id": employer_id,
+            "tax_id":      tax_id,
+            "iban":        iban,
+            "bic":         bic,
+            "phone":       self.comm.generate('phone',        locale=l),
+            "address":     self.comm.generate('address_full', locale=l),
         }
 
     # ── Export ──────────────────────────────────────────────────────────────────
 
-    def export(self, schema: dict, count=10, format='json', locale='TR', table='records', records=None):
-        """Export generated records as JSON, CSV, or SQL INSERT statements."""
+    def export(self, schema: dict, count=10, format='json', locale='TR', table='records', records=None,
+               excel_safe=False):
+        """Export generated records as JSON, CSV, or SQL INSERT statements.
+
+        Nested values become JSON text in CSV/SQL. ``excel_safe`` puts an apostrophe in front of CSV
+        text starting with = + - @ so that a spreadsheet shows it instead of running it as a formula.
+        """
         import json
         if records is None:
             records = self.template(schema, count=count, locale=locale)
@@ -650,14 +683,16 @@ class MockJutsuCore:
             buf = io.StringIO()
             writer = csv.DictWriter(buf, fieldnames=list(records[0].keys()), lineterminator='\n')
             writer.writeheader()
-            writer.writerows(records)
+            writer.writerows({k: _csv_cell(v, excel_safe) for k, v in r.items()} for r in records)
             return buf.getvalue().rstrip('\n')
 
         # fmt == 'sql'
         if not records:
             return ''
         headers = list(records[0].keys())
-        for ident in [table, *headers]:
+        # Column names that start with a digit (type 3ds_eci) become SQL delimited identifiers.
+        headers = [f'"{h}"' if _SQL_IDENTIFIER.fullmatch(f"_{h}") and h[0].isdigit() else h for h in headers]
+        for ident in [table, *(h for h in headers if not h.startswith('"') or not h[1:2].isdigit())]:
             if not _SQL_IDENTIFIER.fullmatch(str(ident)):
                 raise InvalidParameterError(
                     f"Invalid SQL identifier {ident!r}: use letters, digits and '_' only "
@@ -665,12 +700,7 @@ class MockJutsuCore:
         col_list = ', '.join(headers)
         rows = []
         for row in records:
-            vals = []
-            for v in row.values():
-                if isinstance(v, (int, float)) and not isinstance(v, bool):
-                    vals.append(str(v))
-                else:
-                    vals.append("'" + str(v).replace("'", "''") + "'")
+            vals = [_sql_literal(v) for v in row.values()]
             rows.append(f"  ({', '.join(vals)})")
         return f"INSERT INTO {table} ({col_list}) VALUES\n" + ',\n'.join(rows) + ';'
 
@@ -699,6 +729,30 @@ class MockJutsuCore:
     def _normalize_name(s):
         """Lowercase + remove diacritics + remove non-ASCII for email use."""
         return ''.join(c for c in to_ascii(s).lower() if c.isalnum())
+
+
+def _flat(v):
+    """Nested values as JSON text; everything else unchanged."""
+    import json
+    return json.dumps(v, ensure_ascii=False) if isinstance(v, (dict, list, tuple)) else v
+
+
+def _csv_cell(v, excel_safe=False):
+    v = _flat(v)
+    if isinstance(v, bool):
+        return 'true' if v else 'false'
+    return "'" + v if excel_safe and isinstance(v, str) and v[:1] in ('=', '+', '-', '@', '\t', '\r') else v
+
+
+def _sql_literal(v):
+    v = _flat(v)
+    if v is None:
+        return 'NULL'
+    if isinstance(v, bool):
+        return 'TRUE' if v else 'FALSE'
+    if isinstance(v, (int, float)):
+        return str(v)
+    return "'" + str(v).replace("'", "''") + "'"
 
 
 jutsu = MockJutsuCore()

@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Использование CLI</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-btc_wallet')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-btc_wallet"><code class="p">mockjutsu generate btc_wallet</code><code class="p">mockjutsu bulk btc_wallet --count 10</code><code class="o">mockjutsu export btc_wallet --count 10 --format json</code><code class="o">mockjutsu export btc_wallet --count 10 --format csv</code><code class="o">mockjutsu export btc_wallet --count 10 --format sql</code></div>
+  <div class="term-body" id="term-cli-btc_wallet"><code class="p">mockjutsu generate btc_wallet</code><code class="p">mockjutsu bulk btc_wallet --count 10</code><code class="o">mockjutsu export btc_wallet --count 10 --format json</code><code class="o">mockjutsu export btc_wallet --count 10 --format csv</code><code class="o">mockjutsu export btc_wallet --count 10 --format sql</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate btc_wallet --mask</code><code class="p">mockjutsu bulk btc_wallet --count 5 --mask</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-btc_wallet')">copy</button>
   </div>
-  <div class="term-body" id="term-py-btc_wallet"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('btc_wallet')</code><code class="py">jutsu.bulk('btc_wallet', count=10)</code><code class="c"></code><code class="py">jutsu.template(['btc_wallet'], count=5)</code></div>
+  <div class="term-body" id="term-py-btc_wallet"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('btc_wallet')</code><code class="py">jutsu.bulk('btc_wallet', count=10)</code><code class="c"></code><code class="py">jutsu.template(['btc_wallet'], count=5)</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('btc_wallet', mask=True)</code><code class="py">jutsu.bulk('btc_wallet', count=5, mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -250,7 +250,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">JMeter</span>
     <button class="copy-btn" onclick="copyTerm('term-jm-btc_wallet')">copy</button>
   </div>
-  <div class="term-body" id="term-jm-btc_wallet"><code class="jm">${__mockjutsu_wallet(btc_wallet)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_wallet</code><code class="c"># Parameter 1: btc_wallet</code><code class="c"># Parameter 2: (not required for this function)</code></div>
+  <div class="term-body" id="term-jm-btc_wallet"><code class="jm">${__mockjutsu_wallet(btc_wallet)}</code><code class="c"></code><code class="c"># JMeter Function: __mockjutsu_wallet</code><code class="c"># Parameter 1: btc_wallet</code><code class="c"># Parameter 2: (not required for this function)</code><code class="c"></code><code class="c"># Add 'mask' keyword to get a regulation-compliant masked value</code><code class="jm">${__mockjutsu_wallet(btc_wallet,mask)}</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,11 +258,25 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-btc_wallet')">copy</button>
   </div>
-  <div class="term-body" id="term-api-btc_wallet"><code class="p">GET /generate/btc_wallet</code><code class="c"># → {"type":"btc_wallet","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/btc_wallet?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["btc_wallet"],"count":1}</code></div>
+  <div class="term-body" id="term-api-btc_wallet"><code class="p">GET /generate/btc_wallet</code><code class="c"># → {"type":"btc_wallet","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/btc_wallet?count=10</code><code class="p">POST /template</code><code class="p">     {"types":["btc_wallet"],"count":1}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/btc_wallet?mask=true</code><code class="p">GET /bulk/btc_wallet?count=5&mask=true</code></div>
 </div>
   </div>
 
-  
+  <div class="params-section">
+  <h2>Параметры</h2>
+  <table>
+    <thead><tr>
+      <th>Параметр</th>
+      <th>Значения</th>
+      <th>Описание</th>
+    </tr></thead>
+    <tbody><tr>
+              <td><span class="param-flag">--mask</span></td>
+              <td><span class="param-vals">true | false</span></td>
+              <td>Return a regulation-compliant masked value (PCI DSS, GDPR, KVKK…)</td>
+            </tr></tbody>
+  </table>
+</div>
   <div class="examples-section"><h2>Примеры вывода</h2><div class="examples-grid"><code class="example-val">{"private_key":"8c40a580e227c089fe440fc69b636a2c067df2bc0dc7e735201bd7760bdcfc2d","wif":"L1vLsfTArCZ87xyzpWmrunmneLwVUcnZaHbbALYz3LiURL2pT5xZ","public_key":"03566f8946781d5a5d8f597334e273f2afd87df93192f8ef7747d66ba8eb5802cd","address":"1Q4mbYAtBBRB3D9c3KgQSH76Rg4N4W5yiG"}</code></div></div>
   <div class="validation-section"><h2>Правила валидации</h2><ul class="validation-list"><li>Генерируется Mock Jutsu по реальным форматным спецификациям</li><li>Все значения полностью синтетические</li><li>Для разработки, тестирования и демонстрации</li></ul></div>
   <div class="related">

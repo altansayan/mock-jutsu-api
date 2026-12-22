@@ -1,55 +1,70 @@
 """
-mock-jutsu — FastAPI Application
+mock-jutsu — FastAPI application, served by ``mockjutsu start-api`` and by the Docker image.
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
+
+The API has no authentication and no rate limit: put it behind a gateway before exposing it.
 """
 
-from typing import Any, Dict, List
-from fastapi import Depends, FastAPI, Query
-from pydantic import BaseModel
-from mockjutsu.core import jutsu
+from typing import Any, Dict, List, Literal, Optional
+
+from fastapi import Depends, FastAPI, Query, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from mockjutsu import __version__
 from mockjutsu.api.params import generator_params
 from mockjutsu.cli import _REFERENCE
+from mockjutsu.core import ALL_TYPES, jutsu
+from mockjutsu.errors import MockJutsuError, UnknownDataTypeError
+
+MAX_COUNT = 1000
+MAX_FIELDS = 100
 
 app = FastAPI(
     title="mock-jutsu API",
-    description="Algorithmic Mock Data Engine — 174 Types, 6 Locales",
-    version="1.0.0",
-    contact={
-        "name": "Altan Sezer Ayan - A.S.A",
-        "url": "https://github.com/altansayan",
-    },
+    description=f"Algorithmic Mock Data Engine — {len(ALL_TYPES)} Types, 6 Locales",
+    version=__version__,
+    contact={"name": "Altan Sezer Ayan - A.S.A", "url": "https://github.com/altansayan"},
 )
 
 
 # ── Request bodies ────────────────────────────────────────────────────────────
 
-class TemplateRequest(BaseModel):
-    types: List[str]
-    count: int = 1
+class RecordRequest(BaseModel):
+    """Fields of a record: ``schema`` maps field names to types, ``types`` uses the type as the name."""
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    types: Optional[List[str]] = Field(None, min_length=1, max_length=MAX_FIELDS)
+    schema_map: Optional[Dict[str, str]] = Field(None, alias="schema", min_length=1, max_length=MAX_FIELDS)
+    count: int = Field(1, ge=1, le=MAX_COUNT)
     locale: str = "TR"
 
+    @model_validator(mode="after")
+    def _one_source(self):
+        if (self.types is None) == (self.schema_map is None):
+            raise ValueError("provide either 'types' (list) or 'schema' (field name → type)")
+        return self
 
-class ExportRequest(BaseModel):
-    schema_: Dict[str, str]
-    count: int = 10
-    locale: str = "TR"
-    format: str = "json"
+    @property
+    def fields(self) -> Dict[str, str]:
+        return self.schema_map or {t: t for t in self.types}
+
+
+class ExportRequest(RecordRequest):
+    count: int = Field(10, ge=1, le=MAX_COUNT)
+    format: Literal["json", "csv", "sql"] = "json"
     table: str = "records"
-
-    class Config:
-        populate_by_name = True
-
-    @classmethod
-    def model_validator_alias(cls):
-        return {"schema": "schema_"}
+    excel_safe: bool = False
 
 
-# ── Root ─────────────────────────────────────────────────────────────────────
+# ── Info ──────────────────────────────────────────────────────────────────────
 
 @app.get("/")
-async def root():
+def root():
     return {
         "service": "mock-jutsu API",
+        "version": __version__,
         "developer": "Altan Sezer Ayan - A.S.A",
         "github": "https://github.com/altansayan",
         "endpoints": [
@@ -65,17 +80,13 @@ async def root():
     }
 
 
-# ── Health ────────────────────────────────────────────────────────────────────
-
 @app.get("/health")
 async def health():
     return {"status": "ok"}
 
 
-# ── List ──────────────────────────────────────────────────────────────────────
-
 @app.get("/list")
-async def list_types(cat: str = ""):
+def list_types(cat: str = ""):
     rows = [
         {
             "type": r[0].strip(),
@@ -91,24 +102,24 @@ async def list_types(cat: str = ""):
     return {"count": len(rows), "types": rows}
 
 
-# ── Generate ──────────────────────────────────────────────────────────────────
+# ── Generation ────────────────────────────────────────────────────────────────
 
 @app.get("/generate/{data_type}")
-async def generate(data_type: str, params: Dict[str, Any] = Depends(generator_params)):
+def generate(data_type: str, params: Dict[str, Any] = Depends(generator_params)):
+    """One value. Unknown parameters are rejected with HTTP 422, unknown types with 404."""
     return {
         "type":   data_type,
         "locale": params.get("locale", "TR"),
         "result": jutsu.generate(data_type, **params),
+        "masked": params["mask"],
         "status": "success",
     }
 
 
-# ── Bulk ──────────────────────────────────────────────────────────────────────
-
 @app.get("/bulk/{data_type}")
-async def bulk(
+def bulk(
     data_type: str,
-    count: int = Query(10, ge=1, le=1000),
+    count: int = Query(10, ge=1, le=MAX_COUNT),
     params: Dict[str, Any] = Depends(generator_params),
 ):
     """Accepts the same parameters as /generate."""
@@ -116,84 +127,67 @@ async def bulk(
         "type": data_type,
         "locale": params.get("locale", "TR"),
         "count": count,
+        "masked": params["mask"],
         "results": jutsu.bulk(data_type, count=count, **params),
     }
 
 
-# ── Template ──────────────────────────────────────────────────────────────────
-
 @app.post("/template")
-async def template(req: TemplateRequest):
-    schema = {t: t for t in req.types}
-    records = jutsu.template(schema, count=req.count, locale=req.locale)
-    output = records[0] if req.count == 1 else records
+def template(req: RecordRequest):
+    """Records as ``{"types": ["uuid", "iban"]}`` or ``{"schema": {"id": "uuid", "mobile": "phone"}}``."""
+    records = jutsu.template(req.fields, count=req.count, locale=req.locale)
     return {
-        "types": req.types,
+        "types": list(req.fields.values()),
         "locale": req.locale,
         "count": req.count,
-        "result": output,
+        "result": records[0] if req.count == 1 else records,
     }
 
 
-# ── Profile ───────────────────────────────────────────────────────────────────
+def _entities(make, locale: str, count: int) -> dict:
+    results = [make(locale=locale) for _ in range(count)]
+    return {"locale": locale, "count": count, "result": results[0] if count == 1 else results}
+
 
 @app.get("/profile")
-async def profile(
+def profile(
     locale: str = Query("TR", description="TR UK US DE FR RU"),
     count: int = Query(1, ge=1, le=100),
 ):
-    results = [jutsu.profile(locale=locale) for _ in range(count)]
-    output = results[0] if count == 1 else results
-    return {"locale": locale, "count": count, "result": output}
+    return _entities(jutsu.profile, locale, count)
 
-
-# ── Company ───────────────────────────────────────────────────────────────────
 
 @app.get("/company")
-async def company(
+def company(
     locale: str = Query("TR", description="TR UK US DE FR RU"),
     count: int = Query(1, ge=1, le=100),
 ):
-    results = [jutsu.company(locale=locale) for _ in range(count)]
-    output = results[0] if count == 1 else results
-    return {"locale": locale, "count": count, "result": output}
-
-
-# ── Export ────────────────────────────────────────────────────────────────────
-
-class ExportRequest(BaseModel):
-    schema_map: Dict[str, str]
-    count: int = 10
-    locale: str = "TR"
-    format: str = "json"
-    table: str = "records"
+    return _entities(jutsu.company, locale, count)
 
 
 @app.post("/export")
-async def export(req: ExportRequest):
-    output = jutsu.export(
-        req.schema_map,
-        count=req.count,
-        format=req.format,
-        locale=req.locale,
-        table=req.table,
-    )
+def export(req: ExportRequest):
+    """Same body as /template plus ``format`` (json · csv · sql), ``table`` and ``excel_safe``."""
     return {
         "locale": req.locale,
         "count": req.count,
         "format": req.format,
-        "result": output,
+        "result": jutsu.export(req.fields, count=req.count, format=req.format, locale=req.locale,
+                               table=req.table, excel_safe=req.excel_safe),
     }
 
 
 # ── Error handling ────────────────────────────────────────────────────────────
-from fastapi import Request                      # noqa: E402
-from fastapi.responses import JSONResponse        # noqa: E402
-from mockjutsu.errors import MockJutsuError, UnknownDataTypeError  # noqa: E402
-
 
 @app.exception_handler(MockJutsuError)
 async def _mockjutsu_error(_request: Request, exc: MockJutsuError):
     """Invalid input → 4xx with a clear message (never HTTP 200 with an 'ERROR' string)."""
     status = 404 if isinstance(exc, UnknownDataTypeError) else 422
     return JSONResponse(status_code=status, content={"status": "error", "error": str(exc)})
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_request: Request, exc: RequestValidationError):
+    """Same body shape as every other error."""
+    parts = [f"{'.'.join(str(p) for p in e['loc'][1:]) or 'body'}: {e['msg']}" for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"status": "error", "error": "; ".join(parts)})

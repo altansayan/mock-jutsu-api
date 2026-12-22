@@ -234,7 +234,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">CLI-Verwendung</span>
     <button class="copy-btn" onclick="copyTerm('term-cli-pain001')">copy</button>
   </div>
-  <div class="term-body" id="term-cli-pain001"><code class="p">mockjutsu generate pain001</code><code class="p">mockjutsu generate pain001 --locale DE</code><code class="p">mockjutsu bulk pain001 --count 10 --locale TR</code><code class="o">mockjutsu export pain001 --count 10 --format json --locale TR</code><code class="o">mockjutsu export pain001 --count 10 --format csv --locale TR</code><code class="o">mockjutsu export pain001 --count 10 --format sql --locale TR</code><code class="p">mockjutsu generate pain001 --strict value</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate pain001 --locale TR --mask</code><code class="p">mockjutsu bulk pain001 --count 5 --locale TR --mask</code></div>
+  <div class="term-body" id="term-cli-pain001"><code class="p">mockjutsu generate pain001</code><code class="p">mockjutsu generate pain001 --locale DE</code><code class="p">mockjutsu bulk pain001 --count 10 --locale TR</code><code class="o">mockjutsu export pain001 --count 10 --format json --locale TR</code><code class="o">mockjutsu export pain001 --count 10 --format csv --locale TR</code><code class="o">mockjutsu export pain001 --count 10 --format sql --locale TR</code><code class="p">mockjutsu generate pain001 --strict</code><code class="c"></code><code class="c"># --mask: regulation-compliant output (PCI DSS / GDPR / KVKK)</code><code class="p">mockjutsu generate pain001 --locale TR --mask</code><code class="p">mockjutsu bulk pain001 --count 5 --locale TR --mask</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -242,7 +242,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">Python API</span>
     <button class="copy-btn" onclick="copyTerm('term-py-pain001')">copy</button>
   </div>
-  <div class="term-body" id="term-py-pain001"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('pain001', locale='TR')</code><code class="py">jutsu.bulk('pain001', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['pain001'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --strict parameter</code><code class="py">jutsu.generate('pain001', strict='value', locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('pain001', locale='TR', mask=True)</code><code class="py">jutsu.bulk('pain001', count=5, locale='TR', mask=True)</code></div>
+  <div class="term-body" id="term-py-pain001"><code class="c">from mockjutsu import jutsu</code><code class="c"></code><code class="py">jutsu.generate('pain001', locale='TR')</code><code class="py">jutsu.bulk('pain001', count=10, locale='TR')</code><code class="c"></code><code class="py">jutsu.template(['pain001'], count=5, locale='TR')</code><code class="c"></code><code class="c"># with --strict parameter</code><code class="py">jutsu.generate('pain001', strict=True, locale='TR')</code><code class="c"></code><code class="c"># mask=True: regulation-compliant output</code><code class="py">jutsu.generate('pain001', locale='TR', mask=True)</code><code class="py">jutsu.bulk('pain001', count=5, locale='TR', mask=True)</code></div>
 </div>
     <div class="term">
   <div class="term-header">
@@ -258,7 +258,7 @@ body{font-family:'Inter',-apple-system,sans-serif;background:#f8fafc;color:#1e29
     <span class="term-title">REST API</span>
     <button class="copy-btn" onclick="copyTerm('term-api-pain001')">copy</button>
   </div>
-  <div class="term-body" id="term-api-pain001"><code class="p">GET /generate/pain001?locale=TR</code><code class="c"># → {"type":"pain001","result":"...","status":"ok"}</code><code class="p"></code><code class="p">GET /bulk/pain001?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["pain001"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/pain001?locale=TR&mask=true</code><code class="p">GET /bulk/pain001?count=5&locale=TR&mask=true</code></div>
+  <div class="term-body" id="term-api-pain001"><code class="p">GET /generate/pain001?locale=TR</code><code class="c"># → {"type":"pain001","result":"...","status":"success"}</code><code class="p"></code><code class="p">GET /bulk/pain001?count=10&locale=TR</code><code class="p">POST /template</code><code class="p">     {"types":["pain001"],"count":1,"locale":"TR"}</code><code class="c"></code><code class="c"># mask=true: regulation-compliant output</code><code class="p">GET /generate/pain001?locale=TR&mask=true</code><code class="p">GET /bulk/pain001?count=5&locale=TR&mask=true</code></div>
 </div>
   </div>
 

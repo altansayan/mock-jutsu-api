@@ -580,11 +580,11 @@ class TestGenerateContact:
     def test_email_format(self, runner):
         val = _gen(runner, 'email', '--locale', 'TR')
         assert '@' in val and '.' in val.split('@')[1]
-        assert 'testposta' in val or 'mock-mail' in val or 'ornek' in val or 'deneme' in val
+        assert val.endswith(('@posta.example.com', '@eposta.example.net', '@ornek.example.org'))
 
     def test_email_us_domain(self, runner):
         val = _gen(runner, 'email', '--locale', 'US')
-        assert val.endswith(('.us', '.net', '.org', '.io'))
+        assert val.endswith(('.example.com', '.example.net', '.example.org'))
 
     def test_address_city_tr(self, runner):
         TR_CITIES = ['İstanbul', 'Ankara', 'İzmir', 'Bursa', 'Antalya',
@@ -1439,7 +1439,7 @@ class TestGenerateEdgeCases:
 
     def test_no_args_shows_error(self, runner):
         r = runner.invoke(main, ['generate'])
-        assert r.exit_code == 0
+        assert r.exit_code == 2
         assert 'Error' in r.output or 'error' in r.output.lower()
 
     def test_invalid_type_shows_error(self, runner):
@@ -1813,7 +1813,7 @@ class TestGenerateContactExtra:
         val = _gen(runner, 'email', '--locale', 'UK')
         assert '@' in val
         domain = val.split('@')[1]
-        assert domain.endswith(('.co.uk', '.org.uk', '.me.uk', '.uk', '.com')), \
+        assert domain.endswith(('.example.com', '.example.net', '.example.org')), \
             f"UK email domain: {val}"
 
     def test_email_de_domain(self, runner):

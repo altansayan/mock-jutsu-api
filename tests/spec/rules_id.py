@@ -402,6 +402,11 @@ def _(v, loc, kw):
     return None
 
 
+@rule("email", "reserved", "Domain is example.com/.net/.org or a subdomain, so no mail reaches a real mailbox", "RFC 2606 §3")
+def _(v, loc, kw):
+    return None if re.search(r"[@.]example\.(com|net|org)$", v) else v
+
+
 @rule("email", "email", "RFC 5321/5322 addr-spec, ASCII local part, domain has a real TLD (IANA root zone)", "RFC 5322 §3.4.1; IANA TLD list")
 def _(v, loc, kw):
     m = re.fullmatch(r"([A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]{1,64})@([A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+)", v)

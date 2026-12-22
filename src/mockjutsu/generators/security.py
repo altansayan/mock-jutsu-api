@@ -44,18 +44,27 @@ _CEF_EVENTS = [
 ]
 
 _COMMON_NAMES = [
-    "api.example.com", "secure.corp.net", "auth.internal.io",
-    "app.enterprise.org", "gateway.prod.local", "portal.company.com",
-    "vpn.office.net", "sso.enterprise.io",
+    "api.example.com", "secure.example.net", "auth.example.org",
+    "app.example.org", "gateway.example.net", "portal.example.com",
+    "vpn.example.net", "sso.example.com",
 ]
 
-_CA_ISSUERS = [
-    "CN=DigiCert TLS RSA SHA256 2020 CA1, O=DigiCert Inc, C=US",
-    "CN=Let's Encrypt Authority X3, O=Let's Encrypt, C=US",
-    "CN=Sectigo RSA Domain Validation Secure Server CA, O=Sectigo Limited, C=GB",
-    "CN=GlobalSign RSA OV SSL CA 2018, O=GlobalSign nv-sa, C=BE",
-    "CN=Amazon RSA 2048 M02, O=Amazon, C=US",
-    "CN=Microsoft Azure TLS Issuing CA 01, O=Microsoft Corporation, C=US",
+# (algorithm, key sizes, issuers) — signature algorithm, key size and CA always belong together.
+# CA names are fictional.
+_CERT_PROFILES = [
+    ("sha256WithRSAEncryption", [2048, 3072, 4096], [
+        "CN=Mock Trust TLS RSA CA 1, O=Mock Trust Services, C=US",
+        "CN=Novex TLS RSA SHA256 CA 2, O=Novex Certification, C=GB",
+        "CN=Sandbox Domain Validation RSA CA, O=Sandbox PKI, C=DE",
+    ]),
+    ("ecdsa-with-SHA256", [256], [
+        "CN=Mock Trust TLS ECC P-256 CA 1, O=Mock Trust Services, C=US",
+        "CN=Novex TLS ECC CA 3, O=Novex Certification, C=GB",
+    ]),
+    ("ecdsa-with-SHA384", [384], [
+        "CN=Mock Trust TLS ECC P-384 CA 1, O=Mock Trust Services, C=US",
+        "CN=Sandbox ECC Root-signed CA, O=Sandbox PKI, C=DE",
+    ]),
 ]
 
 _ORGANIZATIONS = [
@@ -63,8 +72,6 @@ _ORGANIZATIONS = [
     "Enterprise Solutions LLC", "DataSystems GmbH", "InfoSec Corp",
 ]
 
-_ALGORITHMS  = ["sha256WithRSAEncryption", "ecdsa-with-SHA256"]
-_KEY_SIZES   = [2048, 4096]
 _COUNTRIES   = ["US", "GB", "DE", "TR", "NL", "FR", "JP", "SG"]
 
 _PCAP_PAYLOADS = [
@@ -100,7 +107,8 @@ def generate_x509_cert():
     org     = random.choice(_ORGANIZATIONS)
     country = random.choice(_COUNTRIES)
     subject = f"CN={cn}, O={org}, OU=IT Security, C={country}"
-    issuer  = random.choice(_CA_ISSUERS)
+    algorithm, key_sizes, issuers = random.choice(_CERT_PROFILES)
+    issuer  = random.choice(issuers)
     serial  = secrets.token_hex(16)
 
     now        = datetime.now(timezone.utc)
@@ -121,8 +129,8 @@ def generate_x509_cert():
     cert = {
         "version":    3,
         "serial":     serial,
-        "algorithm":  random.choice(_ALGORITHMS),
-        "key_size":   random.choice(_KEY_SIZES),
+        "algorithm":  algorithm,
+        "key_size":   random.choice(key_sizes),
         "subject":    subject,
         "issuer":     issuer,
         "not_before": not_before.strftime("%Y-%m-%dT%H:%M:%SZ"),

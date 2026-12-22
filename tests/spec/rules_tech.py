@@ -327,6 +327,14 @@ def _(v, loc, kw):
     return None if days <= lim else f"{days} days (limit {lim})"
 
 
+@rule("x509_cert", "keypair", "RSA signature ↔ RSA key size (2048/3072/4096) and RSA CA; ECDSA ↔ 256/384-bit key and ECC CA", "RFC 5480 §2.1.1; CA/B BR §6.1.5; RFC 5758 §3.2")
+def _(v, loc, kw):
+    o = as_obj(v)
+    ok = {"sha256WithRSAEncryption": ({2048, 3072, 4096}, "RSA"), "ecdsa-with-SHA256": ({256}, "ECC"),
+          "ecdsa-with-SHA384": ({384}, "ECC")}[o["algorithm"]]
+    return None if o["key_size"] in ok[0] and ok[1] in o["issuer"] else f"{o['algorithm']} {o['key_size']} {o['issuer']}"
+
+
 @rule("x509_cert", "serial", "Serial ≤ 20 octets, positive, ≥ 64 bits CSPRNG", "RFC 5280 §4.1.2.2; CA/B BR §7.1")
 def _(v, loc, kw):
     s = as_obj(v)["serial"]
@@ -911,11 +919,12 @@ def _(v, loc, kw):
 variants("ai_embedding", [{}, {"dims": 8}])
 
 
-@rule(["ai_embedding", "ai_vector"], "unit", "L2-normalised (|v| = 1 ± 1e-6), length = dims", "OpenAI/ST embedding convention (cosine-ready)")
+@rule(["ai_embedding", "ai_vector"], "unit", "L2-normalised (|v| = 1 within the rounding of 6 decimals), length = dims", "OpenAI/ST embedding convention (cosine-ready)")
 def _(v, loc, kw):
     a = as_obj(v)
     n = math.sqrt(sum(x * x for x in a))
-    return None if abs(n - 1) < 1e-6 else f"|v| = {n:.4f}"
+    # rounding error of |v| has sigma 2.9e-7 whatever dims is; 1e-6 would fail 1 vector in 2,000
+    return None if abs(n - 1) < 3e-6 else f"|v| = {n:.7f}"
 
 
 @rule("ai_sparse_vector", "sparse", "indices strictly increasing, < dims, len(indices) = len(values)", "SPLADE / Pinecone sparse vector format")
@@ -942,6 +951,41 @@ def _(v, loc, kw):
     if abs(g("TaxExclusiveAmount") + tax - g("TaxInclusiveAmount")) > 0.01:
         return "BR-CO-15 tax inclusive"
     return None
+
+
+@rule("ubl_invoice", "gib", "UBL-TR: ID = 3 alphanumerics + year + 9 digits; InvoiceTypeCode in list; IADE → TEMELFATURA + BillingReference; TEVKIFAT ↔ WithholdingTaxTotal with a listed code+percent; 0 % VAT → exemption code; Payable = TaxInclusive − withheld; VKN party → name, TCKN party → person", "GİB UBL-TR 1.2.1 schematron (UBL-TR_Common_Schematron, UBL-TR_Codelist)")
+def _(v, loc, kw):
+    from lxml import etree
+    o = as_obj(v)
+    r = etree.fromstring(o["xml"].encode())
+    ns = {"b": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+          "a": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2"}
+    t = lambda path: r.findtext(path, namespaces=ns)
+    if not re.fullmatch(r"[A-Z0-9]{3}20\d{11}", t("b:ID")):
+        return f"ID {t('b:ID')}"
+    kind = t("b:InvoiceTypeCode")
+    if kind not in {"SATIS", "IADE", "TEVKIFAT", "TEVKIFATIADE", "ISTISNA", "OZELMATRAH", "IHRACKAYITLI", "SGK", "KOMISYONCU"}:
+        return f"InvoiceTypeCode {kind}"
+    if t("b:ProfileID") not in {"TEMELFATURA"} | (set() if kind == "IADE" else {"TICARIFATURA"}):
+        return f"ProfileID {t('b:ProfileID')} for {kind}"
+    ref = t("a:BillingReference/a:InvoiceDocumentReference/b:ID")
+    if (kind == "IADE") != bool(ref and re.fullmatch(r"[A-Z0-9]{3}20\d{11}", ref)):
+        return "BillingReference"
+    sub = "a:WithholdingTaxTotal/a:TaxSubtotal/"
+    pair = (t(sub + "a:TaxCategory/a:TaxScheme/b:TaxTypeCode"), t(sub + "b:Percent"))
+    if (kind == "TEVKIFAT") != (pair in {("603", "70"), ("606", "90"), ("612", "90"), ("624", "20")}):
+        return f"withholding {pair} for {kind}"
+    cat = "a:TaxTotal/a:TaxSubtotal/a:TaxCategory/"
+    if t(cat + "a:TaxScheme/b:TaxTypeCode") != "0015":
+        return "TaxTypeCode"
+    zero = float(t("a:TaxTotal/b:TaxAmount")) == 0
+    if zero != (kind == "ISTISNA") or zero != (t(cat + "b:TaxExemptionReasonCode") == "350"):
+        return "exemption"
+    held = float(t("a:WithholdingTaxTotal/b:TaxAmount") or 0)
+    if abs(float(t("a:LegalMonetaryTotal/b:TaxInclusiveAmount")) - held - float(t("a:LegalMonetaryTotal/b:PayableAmount"))) > 0.01:
+        return "payable"
+    s, c = "a:AccountingSupplierParty/a:Party/", "a:AccountingCustomerParty/a:Party/"
+    return None if t(s + "a:PartyName/b:Name") and t(c + "a:Person/b:FamilyName") else "party name/person"
 
 
 @rule("xmldsig", "dsig", "ds:Signature has SignedInfo/CanonicalizationMethod/SignatureMethod/Reference/DigestValue (base64)/SignatureValue; DigestValue length matches DigestMethod", "W3C XML-DSig 1.1 §4")

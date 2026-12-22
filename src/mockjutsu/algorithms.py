@@ -164,8 +164,11 @@ def _it_cin(body22: str) -> str:
     return chr(65 + s % 26)
 
 
-def random_bban(country: str) -> str:
-    """Random BBAN for ``country`` that matches the registry structure and national check digits."""
+def random_bban(country: str, bank_code: str | None = None) -> str:
+    """Random BBAN for ``country`` that matches the registry structure and national check digits.
+
+    ``bank_code`` fixes the leading bank identifier (countries whose BBAN starts with it).
+    """
     import random as _r
     spec = IBAN_BBAN_STRUCTURE[country]
     parts = []
@@ -180,6 +183,8 @@ def random_bban(country: str) -> str:
             parts.append("0" * n)
         else:
             parts.append(kind)  # placeholder, filled below
+    if bank_code:
+        parts[0] = bank_code
     if country == "FR":
         parts[3] = _rib_key(parts[0], parts[1], parts[2])
     elif country == "BE":
@@ -192,9 +197,9 @@ def random_bban(country: str) -> str:
     return "".join(parts)
 
 
-def random_iban(country: str) -> str:
+def random_iban(country: str, bank_code: str | None = None) -> str:
     """Canonical IBAN generator — every generator that embeds an IBAN must call this."""
-    bban = random_bban(country)
+    bban = random_bban(country, bank_code)
     return f"{country}{iban_check_digits(country, bban)}{bban}"
 
 

@@ -121,7 +121,7 @@ jutsu.generate('nhs_number')</pre></div>
 <details class="wim-faq-item"><summary class="wim-faq-q">What is the difference between mock data and real data?</summary><p class="wim-faq-a">Mock data is synthetic data not belonging to any real user or transaction, generated purely for testing purposes. Real data carries GDPR/PCI DSS compliance risks; mock data does not. Mock Jutsu generates data that is format and checksum-valid but does not correspond to any real person or account.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">How does Mock Jutsu differ from Faker or Mimesis?</summary><p class="wim-faq-a">Faker generates random-looking text; Mock Jutsu uses real algorithms like IBAN (MOD-97), Luhn (card numbers), and TCKN (weighted checksum) to produce format and checksum-valid data. This means test data passes validation in real integration scenarios.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">How do I use it with JMeter?</summary><p class="wim-faq-a">Install the 'Mock Jutsu Functions' plugin via JMeter Plugins Manager. Then add a JSR223 Sampler inside your Thread Group and use functions like tckn(), iban(), or cardnum() directly in your test plan.</p></details>
-<details class="wim-faq-item"><summary class="wim-faq-q">What does zero-dependency mean?</summary><p class="wim-faq-a">Mock Jutsu requires no third-party libraries to run. All algorithms are implemented in pure Python, minimizing security vulnerability risk and ensuring installation works in any environment.</p></details>
+<details class="wim-faq-item"><summary class="wim-faq-q">Which dependencies does it have?</summary><p class="wim-faq-a">All data algorithms use only the Python standard library. The command line needs three small packages (click, rich, pyfiglet); the REST API is an optional 'server' extra. The Java library has no dependencies.</p></details>
 <details class="wim-faq-item"><summary class="wim-faq-q">Can generated data belong to a real person?</summary><p class="wim-faq-a">No. Mock Jutsu generates only algorithmically valid synthetic data. Generated TCKNs, IBANs or card numbers do not correspond to any real person or account, but behave like real data in format validation tests.</p></details>
 </div>
 <script type="application/ld+json">
@@ -155,10 +155,10 @@ jutsu.generate('nhs_number')</pre></div>
     },
     {
       "@type": "Question",
-      "name": "What does zero-dependency mean?",
+      "name": "Which dependencies does it have?",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "Mock Jutsu requires no third-party libraries to run. All algorithms are implemented in pure Python, minimizing security vulnerability risk and ensuring installation works in any environment."
+        "text": "All data algorithms use only the Python standard library. The command line needs three small packages (click, rich, pyfiglet); the REST API is an optional 'server' extra. The Java library has no dependencies."
       }
     },
     {

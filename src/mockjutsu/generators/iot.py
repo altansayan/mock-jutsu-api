@@ -87,10 +87,10 @@ _URI_PREFIX_MAP = {
 }
 
 _URI_HOSTS = [
-    "example.com", "api.example.org", "shop.test.io",
-    "auth.demo.net", "pay.service.co", "device.iot.local",
-    "hub.connect.app", "data.edge.tech", "link.tag.cloud",
-    "nfc.reader.dev",
+    "example.com", "api.example.org", "shop.example.net",
+    "auth.example.com", "pay.example.com", "device.example.net",
+    "hub.example.org", "data.example.net", "link.example.com",
+    "nfc.example.org",
 ]
 
 # EMVCo AIDs + ISO 7816-5 registered AIDs (public registry)
