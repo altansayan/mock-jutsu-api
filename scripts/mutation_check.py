@@ -73,7 +73,9 @@ def main() -> int:
                 [sys.executable, "-m", "pytest", "tests/test_spec_rules.py", "-q", "-p", "no:cacheprovider",
                  "--override-ini=addopts=", "-k", f"{t}-"],
                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
-                env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                # no .pyc: a mutant of the same size written within the same second would
+                # otherwise run from the cache of the code before it
+                env={**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1"})
         finally:
             path.write_text(src, encoding="utf-8")
         caught = r.returncode != 0

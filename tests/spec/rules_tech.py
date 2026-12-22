@@ -394,7 +394,8 @@ def b58check(s):
 
 
 def keccak(b):
-    from Crypto.Hash import keccak as K
+    # pycryptodome, not the abandoned pyCrypto that bandit takes it for
+    from Crypto.Hash import keccak as K  # nosec B413
     return K.new(digest_bits=256, data=b).digest()
 
 
