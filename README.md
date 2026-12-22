@@ -8,7 +8,7 @@
 **Stop mocking with random strings. Start generating valid test data.**
 
 [![CI](https://img.shields.io/github/actions/workflow/status/altansayan/mock-jutsu-api/ci.yml?branch=main&style=for-the-badge&label=CI&logo=githubactions&logoColor=white)](https://github.com/altansayan/mock-jutsu-api/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/tests-9892%20passed-22c55e?style=for-the-badge&logo=pytest)](./tests)
+[![Tests](https://img.shields.io/badge/tests-9894%20passed-22c55e?style=for-the-badge&logo=pytest)](./tests)
 [![Python](https://img.shields.io/badge/python-3.10%2B-3b82f6?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![Data Types](https://img.shields.io/badge/Data%20Types-390-a855f7?style=for-the-badge)](https://altansayan.github.io/mock-jutsu-api/)
 [![Locales](https://img.shields.io/badge/Locales-6-ec4899?style=for-the-badge)](#-6-locales-100-real-algorithms)
@@ -17,7 +17,7 @@
 [![PyPI](https://img.shields.io/pypi/v/mockjutsu?style=for-the-badge&logo=pypi&logoColor=white&color=006DAD)](https://pypi.org/project/mockjutsu/)
 [![Docker Hub](https://img.shields.io/badge/Docker%20Hub-altansezerayan%2Fmock--jutsu-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://hub.docker.com/r/altansezerayan/mock-jutsu)
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.altansayan/mockjutsu?style=for-the-badge&label=Maven%20Central&color=C71A36)](https://central.sonatype.com/artifact/io.github.altansayan/mockjutsu)
-[![JMeter Plugin](https://img.shields.io/badge/JMeter%20Plugin-v1.1.1-D22128?style=for-the-badge&logo=apachejmeter&logoColor=white)](https://jmeter-plugins.org/?search=mock-jutsu)
+[![JMeter Plugin](https://img.shields.io/github/v/release/altansayan/mock-jutsu-jmeter?style=for-the-badge&label=JMeter%20Plugin&color=D22128&logo=apachejmeter&logoColor=white)](https://jmeter-plugins.org/?search=mock-jutsu)
 [![Postman](https://img.shields.io/badge/Postman-390%20Requests-FF6C37?style=for-the-badge&logo=postman&logoColor=white)](https://documenter.getpostman.com/view/336518/2sBXwyJ7qH)
 [![Product Hunt](https://img.shields.io/badge/Product%20Hunt-Featured-DA552F?style=for-the-badge&logo=producthunt&logoColor=white)](https://www.producthunt.com/posts/mock-jutsu)
 [![AlternativeTo](https://img.shields.io/badge/AlternativeTo-Listed-4A90D9?style=for-the-badge)](https://alternativeto.net/software/mock-jutsu/about/)
@@ -30,7 +30,7 @@
 
 *Traditional Mockers give you a random 16-digit string and call it a credit card number.<br>**Mock Jutsu runs Luhn. Every. Single. Time.***
 
-[**Installation**](#%EF%B8%8F-installation) • [**Why Mock Jutsu?**](#-why-not-faker) • [**Usage Guide**](#-usage) • [**390 Types**](#236-supported-data-types)
+[**Installation**](#%EF%B8%8F-installation) • [**Why Mock Jutsu?**](#-why-mock-jutsu) • [**Usage Guide**](#-usage) • [**390 Types**](#-390-supported-data-types)
 
 </div>
 
@@ -41,8 +41,8 @@
 QA engineers, Data Scientists, and Fintech developers are tired of test data failing at the validation layer. **Mock Jutsu** is built differently. It treats every identifier as a strict technical specification. If an algorithm defines a checksum, `Mock Jutsu` computes it. **No shortcuts.**
 
 ### 🔥 Features That Will Blow Your Mind
-- **Zero External Dependencies**: The core data engine uses pure Python standard library for maximum speed, security, and zero bloat.
-- **9892 Automated Tests**: We don't guess. We verify. Every single format and locale is rigorously tested against real-world algorithmic specifications.
+- **Zero External Dependencies**: The data engine uses only the Python standard library. The command line adds three small packages (`click`, `rich`, `pyfiglet`).
+- **9894 Automated Tests**: We don't guess. We verify. Every single format and locale is rigorously tested against real-world algorithmic specifications.
 - **Multi-Interface**: Use it as a rich Python SDK, a blazing-fast CLI, or a FastAPI REST endpoint.
 - **Export Anywhere**: Directly export structured records as JSON, CSV, or SQL `INSERT` statements with thousands of rows in milliseconds.
 - **Context-Aware Profiles**: Generate a person, and their email, phone, national ID, and IBAN will inherently match their locale and name.
@@ -57,7 +57,7 @@ Traditional mockers produce values that merely look correct; Mock Jutsu generate
 
 | Capability | `Mock Jutsu` 🥷 | Traditional Mockers |
 |:---|:---:|:---:|
-| **Card Numbers (Luhn Valid)** | ✅ 9 Networks Validated | ❌ Random digits |
+| **Card Numbers (Luhn Valid)** | ✅ 11 Networks Validated | ❌ Random digits |
 | **IBANs (MOD-97 Valid)** | ✅ Country-specific | ❌ Format-only |
 | **National IDs** | ✅ Real algorithms (6 countries) | ⚠️ Partial / Random |
 | **Telecom (IMEI, ICCID, IMSI)**| ✅ 3GPP / ITU-T Valid | ❌ None |
@@ -74,7 +74,7 @@ Traditional mockers produce values that merely look correct; Mock Jutsu generate
 | **Built-in CLI Tool** | ✅ Out-of-the-box (`mockjutsu generate`) | ❌ Requires custom scripts |
 | **Built-in REST API** | ✅ 1 command (`mockjutsu start-api`) | ❌ Requires custom wrapper |
 | **Reverse Regex Generation** | ✅ Pattern → valid string (stdlib only) | ❌ None |
-| **External Dependencies** | ✅ **Zero** (Pure Python) | ❌ Relies on external files |
+| **Data Engine Dependencies** | ✅ **Zero** (Python standard library) | ❌ Relies on external files |
 | **Regulation-Aware Masking** | ✅ PCI DSS · GDPR · KVKK · HIPAA · GLBA · UK GDPR · LGPD · PDPA · PIPL · PSD2 · BSA · FATF | ❌ None |
 
 ---
@@ -137,7 +137,7 @@ List<String> bulk = MockJutsu.iban().locale(TR).bulk(50);
 
 Mock Jutsu isn't just a set of custom functions — it's an **officially listed plugin** on the JMeter Plugins Manager. Install it like any other official plugin, or drop in the jar manually and use the native custom functions directly. No scripting, no CSV, no subprocess required.
 
-[![JMeter Plugin](https://img.shields.io/badge/JMeter%20Plugin-v1.1.1-red?style=flat&logo=apachejmeter&logoColor=white)](https://jmeter-plugins.org/?search=mock-jutsu)
+[![JMeter Plugin](https://img.shields.io/github/v/release/altansayan/mock-jutsu-jmeter?style=flat&label=JMeter%20Plugin&color=red&logo=apachejmeter&logoColor=white)](https://jmeter-plugins.org/?search=mock-jutsu)
 
 ```
 ${__mockjutsu_identity(tckn|TR)}                  → 46396909916
@@ -146,7 +146,7 @@ ${__mockjutsu_financial(cardnum:visa|TR|mask)}    → 4155 56** **** 3399
 ${__mockjutsu_comm(email|US)}                  → john.doe@example.com
 ```
 
-→ **[mock-jutsu-jmeter on GitHub](https://github.com/altansayan/mock-jutsu-jmeter)** · [Official Plugin Page](https://jmeter-plugins.org/?search=mock-jutsu) · [Download JAR v1.1.1](https://github.com/altansayan/mock-jutsu-jmeter/releases/tag/v1.1.1)
+→ **[mock-jutsu-jmeter on GitHub](https://github.com/altansayan/mock-jutsu-jmeter)** · [Official Plugin Page](https://jmeter-plugins.org/?search=mock-jutsu) · [Download the latest JAR](https://github.com/altansayan/mock-jutsu-jmeter/releases/latest)
 
 ---
 
@@ -187,6 +187,8 @@ GET http://localhost:8000/profile?locale=DE&count=3
 # Interactive Swagger UI automatically available at http://localhost:8000/docs
 ```
 
+Limits per request: 1,000 records, 100 fields, 100 profiles or companies.
+
 ### 📬 Postman Collection
 
 390 ready-to-run requests organized by category. Import and hit Send.
@@ -212,7 +214,7 @@ Whether you are writing automated tests, working in the terminal, or spinning up
 ### 🐍 1. Python SDK
 
 ```python
-from mockjutsu.core import jutsu
+from mockjutsu import jutsu
 
 # 1. Complete, internally-consistent profiles
 person = jutsu.profile(locale='DE')
@@ -235,6 +237,9 @@ sql = jutsu.export(
     {'id': 'uuid', 'name': 'fullname', 'card': 'cardnum', 'bank_account': 'iban'},
     count=5000, format='sql', table='users', locale='TR'
 )
+
+# 5. CSV for Excel or Google Sheets: cells such as +90... are not read as formulas
+csv_text = jutsu.export({'name': 'fullname', 'phone': 'phone'}, count=100, format='csv', excel_safe=True)
 ```
 
 ### ⚡ 2. Beautiful CLI
@@ -263,7 +268,7 @@ $ mockjutsu template uuid fullname crypto_address --count 100 --format csv > use
 $ mockjutsu template uuid fullname crypto_address --count 500 --format sql --table USERS > data.txt
 ```
 
-### 🧱 4. Template Generation via CLI
+### 🧱 3. Template Generation via CLI
 
 Combine multiple data types into a structured JSON record directly from your terminal.
 
@@ -326,31 +331,31 @@ We cover everything from standard identities to complex financial market identif
 <details>
 <summary><b>👤 Identity & Demographic (42 types)</b></summary>
 <br>
-<code>tckn</code> <code>ssn</code> <code>ein</code> <code>nin</code> <code>siren</code> <code>siret</code> <code>tva</code> <code>inn</code> <code>snils</code> <code>ogrn</code> <code>passport</code> <code>license</code> +20 more
+<code>tckn</code> <code>ssn</code> <code>ein</code> <code>nin</code> <code>siren</code> <code>siret</code> <code>tva</code> <code>inn</code> <code>snils</code> <code>ogrn</code> <code>passport</code> <code>license</code> +30 more
 </details>
 
 <details>
 <summary><b>💳 Financial & Banking (53 types)</b></summary>
 <br>
-<code>cardnum</code> <code>cardnetwork</code> <code>iban</code> <code>sepa_qr</code> <code>emv_qr_p2p</code> <code>emv_qr_atm</code> <code>emv_qr_pos</code> <code>bic</code> <code>sort_code</code> +18 more
+<code>cardnum</code> <code>cardnetwork</code> <code>iban</code> <code>sepa_qr</code> <code>emv_qr_p2p</code> <code>emv_qr_atm</code> <code>emv_qr_pos</code> <code>bic</code> <code>sort_code</code> +44 more
 </details>
 
 <details>
 <summary><b>📡 Telecom & IoT (19 types)</b></summary>
 <br>
-<code>imei</code> <code>iccid</code> <code>imsi</code> <code>msisdn</code> <code>rfid_uid</code> <code>epc</code> <code>nfc_uid</code> <code>ndef_uri</code> <code>apdu</code> <code>ir_nec</code> +10 more
+<code>imei</code> <code>iccid</code> <code>imsi</code> <code>msisdn</code> <code>rfid_uid</code> <code>epc</code> <code>nfc_uid</code> <code>ndef_uri</code> <code>apdu</code> <code>ir_nec</code> +9 more
 </details>
 
 <details>
 <summary><b>💹 Securities & Crypto (38 types)</b></summary>
 <br>
-<code>isin</code> <code>cusip</code> <code>sedol</code> <code>lei</code> <code>btc_address</code> <code>eth_address</code> <code>tx_hash</code> <code>block_hash</code>
+<code>isin</code> <code>cusip</code> <code>sedol</code> <code>lei</code> <code>btc_address</code> <code>eth_address</code> <code>tx_hash</code> <code>block_hash</code> +30 more
 </details>
 
 <details>
 <summary><b>📦 E-Commerce & Barcodes (20 types)</b></summary>
 <br>
-<code>ean13</code> <code>upca</code> <code>isbn13</code> <code>gs1_128</code> <code>tracking_number</code> <code>sku</code> <code>order_id</code> +5 more
+<code>ean13</code> <code>upca</code> <code>isbn13</code> <code>gs1_128</code> <code>tracking_number</code> <code>sku</code> <code>order_id</code> +13 more
 </details>
 
 *(See our interactive guides for the full list of 390 types:

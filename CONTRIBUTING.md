@@ -1,7 +1,7 @@
 # Contributing to Mock Jutsu
 
 Mock Jutsu is a zero-dependency, pure-Python algorithmic mock data engine.
-192 data types, 6 locales, real checksums and ISO-compliant formats.
+390 data types, 6 locales, real checksums and ISO-compliant formats.
 This guide gets you from zero to your first merged contribution.
 
 **Developer:** Altan Sezer Ayan  
@@ -133,17 +133,19 @@ Rules:
 - **Zero external dependencies** — pure Python stdlib only
 - **Module-level imports** — never `import x` inside a function (performance)
 - Generator class must implement `def generate(self, data_type, **kwargs) -> str`
-- Return `f"ERROR: Unknown type '{data_type}'"` for unknown types
+- Raise `UnknownDataTypeError` for unknown types — never return an error string or a default
 
 ```python
 import random
 import secrets
 
+from ..errors import UnknownDataTypeError
+
 class MyDomainGenerator:
     def generate(self, data_type, **kwargs):
         if data_type == 'my_type':
             return _generate_my_type()
-        return f"ERROR: Unknown type '{data_type}'"
+        raise UnknownDataTypeError(f"Unknown type '{data_type}'")
 
 def _generate_my_type():
     ...

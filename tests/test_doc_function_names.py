@@ -1,6 +1,8 @@
 """The docs once named JMeter functions that do not exist (e.g. __mockjutsu_web on 42 pages)."""
+import functools
 import pathlib
 import re
+from urllib.parse import unquote
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -13,14 +15,35 @@ PLUGIN_FUNCTIONS = {"__mockjutsu", "__mockjutsuMasker"} | {f"__mockjutsu_{n}" fo
 RANGE_WITH_PIPE = re.compile(r"\((?:balance|date_between|ai_sparse_vector):[^).]*\|\d")
 
 
-def test_documented_jmeter_functions_exist():
+@functools.lru_cache(maxsize=1)
+def _docs():
     files = [ROOT / "README.md", ROOT / "HOW-TO.md", ROOT / "index.html", *(ROOT / "HOW-TO").rglob("*.html")]
-    assert len(files) > 2000
+    return {str(f.relative_to(ROOT)): f.read_text(encoding="utf-8") for f in files}
+
+
+def test_documented_jmeter_functions_exist():
+    assert len(_docs()) > 2000
     bad = {}
-    for f in files:
-        text = f.read_text(encoding="utf-8")
+    for page, text in _docs().items():
         for name in set(re.findall(r"\$\{(__mockjutsu\w*)", text)) - PLUGIN_FUNCTIONS:
-            bad.setdefault(name, f.name)
+            bad.setdefault(name, page)
         if RANGE_WITH_PIPE.search(text):
-            bad.setdefault("range written with | instead of ..", f.name)
+            bad.setdefault("range written with | instead of ..", page)
     assert not bad
+
+
+def test_java_snippets_pass_a_locale():
+    """The Java library has no generate(String); six pages showed MockJutsu.generate("ssn")."""
+    assert not [page for page, text in _docs().items() if re.search(r'MockJutsu\.generate\("\w+"\)', text)]
+
+
+def test_readme_links_and_type_counts():
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    slugs = {re.sub(r"[^\w\- \ufe0f]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^#+ (.*?)\s*$", text, re.M)}
+    links = {unquote(a) for a in re.findall(r"\]\(#([^)]+)\)", text)}
+    assert not links - slugs
+    groups = re.findall(r"\((\d+) types\)</b></summary>(.*?)</details>", text, re.S)
+    assert len(groups) == 5
+    for total, body in groups:
+        more = re.search(r"\+(\d+) more", body)
+        assert int(total) == body.count("<code>") + int(more[1] if more else 0)

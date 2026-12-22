@@ -884,42 +884,42 @@ _WIM_CHANNELS = {
         ("Python API", "PyPI ile herhangi bir Python projesinde", "from mockjutsu import jutsu\njutsu.generate('tckn')"),
         ("REST API", "Dil bağımsız, Docker ile sunucu olarak", "GET /generate/tckn"),
         ("JMeter Plugin", "Yük ve performans testlerinde", "Mock Jutsu Functions → tckn()"),
-        ("Maven / Java", "JVM tabanlı projelerde", 'MockJutsu.generate("tckn")'),
+        ("Maven / Java", "JVM tabanlı projelerde", 'MockJutsu.generate("tckn", "TR")'),
     ],
     "EN": [
         ("CLI", "In terminals and CI/CD pipelines", "mockjutsu generate ssn"),
         ("Python API", "In any Python project via PyPI", "from mockjutsu import jutsu\njutsu.generate('ssn')"),
         ("REST API", "Language-agnostic, as a server via Docker", "GET /generate/ssn"),
         ("JMeter Plugin", "In load and performance tests", "Mock Jutsu Functions → ssn()"),
-        ("Maven / Java", "In JVM-based projects", 'MockJutsu.generate("ssn")'),
+        ("Maven / Java", "In JVM-based projects", 'MockJutsu.generate("ssn", "US")'),
     ],
     "UK": [
         ("CLI", "In terminals and CI/CD pipelines", "mockjutsu generate nhs_number"),
         ("Python API", "In any Python project via PyPI", "from mockjutsu import jutsu\njutsu.generate('nhs_number')"),
         ("REST API", "Language-agnostic, as a server via Docker", "GET /generate/nhs_number"),
         ("JMeter Plugin", "In load and performance tests", "Mock Jutsu Functions → nhs_number()"),
-        ("Maven / Java", "In JVM-based projects", 'MockJutsu.generate("nhs_number")'),
+        ("Maven / Java", "In JVM-based projects", 'MockJutsu.generate("nhs_number", "UK")'),
     ],
     "DE": [
         ("CLI", "In Terminals und CI/CD-Pipelines", "mockjutsu generate de_idnr"),
         ("Python API", "In jedem Python-Projekt via PyPI", "from mockjutsu import jutsu\njutsu.generate('de_idnr')"),
         ("REST API", "Sprachunabhängig als Server via Docker", "GET /generate/de_idnr"),
         ("JMeter Plugin", "In Last- und Leistungstests", "Mock Jutsu Functions → de_idnr()"),
-        ("Maven / Java", "In JVM-basierten Projekten", 'MockJutsu.generate("de_idnr")'),
+        ("Maven / Java", "In JVM-basierten Projekten", 'MockJutsu.generate("de_idnr", "DE")'),
     ],
     "FR": [
         ("CLI", "Dans les terminaux et les pipelines CI/CD", "mockjutsu generate siret"),
         ("Python API", "Dans tout projet Python via PyPI", "from mockjutsu import jutsu\njutsu.generate('siret')"),
         ("REST API", "Indépendant du langage, comme serveur via Docker", "GET /generate/siret"),
         ("JMeter Plugin", "Dans les tests de charge et de performance", "Mock Jutsu Functions → siret()"),
-        ("Maven / Java", "Dans les projets basés sur JVM", 'MockJutsu.generate("siret")'),
+        ("Maven / Java", "Dans les projets basés sur JVM", 'MockJutsu.generate("siret", "FR")'),
     ],
     "RU": [
         ("CLI", "В терминалах и CI/CD пайплайнах", "mockjutsu generate inn"),
         ("Python API", "В любом Python-проекте через PyPI", "from mockjutsu import jutsu\njutsu.generate('inn')"),
         ("REST API", "Не зависит от языка, как сервер через Docker", "GET /generate/inn"),
         ("JMeter Plugin", "В нагрузочных и перформанс-тестах", "Mock Jutsu Functions → inn()"),
-        ("Maven / Java", "В JVM-проектах", 'MockJutsu.generate("inn")'),
+        ("Maven / Java", "В JVM-проектах", 'MockJutsu.generate("inn", "RU")'),
     ],
 }
 
@@ -3228,7 +3228,7 @@ def update_readme(readme_path: str, total: int, cat_counts: dict) -> None:
     text = re.sub(r'\[\*\*\d+ Types\*\*\]', f'[**{total} Types**]', text)
 
     # Section anchor in nav: #-NNN-supported-data-types
-    text = re.sub(r'#-\d+-supported-data-types', f'#{total}-supported-data-types', text)
+    text = re.sub(r'#-\d+-supported-data-types', f'#-{total}-supported-data-types', text)
 
     # Section title: ## 📦 236 Supported Data Types
     text = re.sub(r'(## 📦 )\d+( Supported Data Types)', rf'\g<1>{total}\g<2>', text)
@@ -3244,6 +3244,12 @@ def update_readme(readme_path: str, total: int, cat_counts: dict) -> None:
             rf'({escaped} \()\d+( types\))',
             rf'\g<1>{count}\g<2>',
             text,
+        )
+        # "+N more" is what the group has beyond the names that are listed
+        text = re.sub(
+            rf'({escaped} \(.*?)((?: \+\d+ more)?)(\n</details>)',
+            lambda m: m[1] + (f" +{count - m[1].count('<code>')} more" if count > m[1].count('<code>') else "") + m[3],
+            text, count=1, flags=re.DOTALL,
         )
 
     with open(readme_path, "w", encoding="utf-8") as f:
@@ -3307,6 +3313,9 @@ def update_index(index_path: str, total: int) -> None:
         text = f.read()
     # "N+ Types." / "N+ Types," / "N+ Data Types." — replace only the number
     text = re.sub(r'\d+(\+ (?:Data )?Types[.,])', rf'{total}\1', text)
+    with open(os.path.join(BASE_DIR, "pyproject.toml"), encoding="utf-8") as f:
+        version = re.search(r'^version = "([^"]+)"', f.read(), re.M)[1]
+    text = re.sub(r'("softwareVersion": ")[^"]+', rf'\g<1>{version}', text)
     with open(index_path, "w", encoding="utf-8") as f:
         f.write(text)
     print(f"index.html: {total}+ Types updated")
