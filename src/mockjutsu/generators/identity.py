@@ -668,8 +668,10 @@ class IdentityGenerator:
 
         # --- Demographics ---
         if dt == 'age':
-            mn = int(kwargs.get('min', 18))
-            mx = int(kwargs.get('max', 80))
+            lo, hi = kwargs.get('min'), kwargs.get('max')
+            # one-sided range: the missing bound follows the given one (min=90 → 90–120, max=10 → 0–10)
+            mn = int(lo) if lo is not None else (18 if hi is None or int(hi) >= 18 else 0)
+            mx = int(hi) if hi is not None else (80 if mn <= 80 else max(mn, 120))
             if mn < 0 or mn > mx:
                 raise InvalidParameterError(f"age needs 0 <= min <= max (got min={mn}, max={mx})")
             return random.randint(mn, mx)
@@ -717,10 +719,8 @@ class IdentityGenerator:
             return random.choice(pool.get(key, pool['last']))
 
         if dt == 'patronymic':
-            if l == 'RU':
-                key = 'pat_m' if g == 'male' else 'pat_f'
-                return random.choice(pool.get(key, ['Иванович']))
-            return ''
+            # Russian name part: like tckn or snils, the type decides the country, not the locale
+            return random.choice(NAME_POOLS['RU']['pat_m' if g == 'male' else 'pat_f'])
 
         if dt == 'fullname':
             fn = random.choice(pool[g])

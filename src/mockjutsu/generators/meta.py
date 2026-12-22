@@ -411,8 +411,14 @@ class MetaGenerator:
         if dt == 'date_between':
             start_raw = kwargs.get('start')
             end_raw   = kwargs.get('end')
-            start = date.fromisoformat(str(start_raw)) if start_raw else date.today() - timedelta(days=365 * 5)
-            end   = date.fromisoformat(str(end_raw))   if end_raw   else date.today()
+            span  = timedelta(days=365 * 5)
+            start = date.fromisoformat(str(start_raw)) if start_raw else None
+            end   = date.fromisoformat(str(end_raw))   if end_raw   else None
+            # one-sided range: the missing side stays within 5 years of the given one
+            if end is None:
+                end = date.today() if start is None or start <= date.today() else start + span
+            if start is None:
+                start = min(end, date.today()) - span
             delta = (end - start).days
             if delta < 0:
                 raise InvalidParameterError(f"date_between: start {start} is after end {end}")

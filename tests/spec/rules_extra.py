@@ -1,5 +1,6 @@
 """Remaining types: MRZ, IR Pronto/raw, tracking numbers, consent id."""
 import re
+from . import param_cases
 from .fw import rule, no_standard, variants, as_obj
 
 LOC3 = {"TR": "TUR", "US": "USA", "UK": "GBR", "DE": "D", "FR": "FRA", "RU": "RUS"}
@@ -49,7 +50,7 @@ def _(v, loc, kw):
 variants("tracking_number", [{"carrier": c} for c in ("usps", "ups", "fedex", "dhl")])
 
 
-@rule("tracking_number", "usps", "USPS IMpb 22 digits, MOD 10 (from right, odd positions ×3) per Pub 199 §4.6; UPS/FedEx/DHL: KAYNAK DOĞRULANMADI", "USPS Publication 199 v29 §4.6 (official PDF)")
+@rule("tracking_number", "usps", "USPS IMpb 22 digits, MOD 10 (from right, odd positions ×3) per Pub 199 §4.6; DHL: KAYNAK DOĞRULANMADI", "USPS Publication 199 v29 §4.6 (official PDF)")
 def _(v, loc, kw):
     if kw.get("carrier") != "usps":
         return None
@@ -59,6 +60,12 @@ def _(v, loc, kw):
     body = d[:-1][::-1]
     s = sum(int(c) * (3 if i % 2 == 0 else 1) for i, c in enumerate(body))
     return None if (10 - s % 10) % 10 == int(d[-1]) else "check digit"
+
+
+@rule("tracking_number", "ups_fedex", "UPS 1Z + 16, letters (ASCII−3) mod 10, every second ×2, mod 10; FedEx Express 12 digits, weights 3-1-7, mod 11 mod 10", "jkeen/tracking_number_data ups.json / fedex.json (sample numbers in param_cases.py)")
+def _(v, loc, kw):
+    check = {"ups": param_cases.ups, "fedex": param_cases.fedex}.get(kw.get("carrier"))
+    return None if check is None or check(v) else "format or check digit"
 
 
 no_standard(["consent_id"], "PSD2/Berlin Group consentId serbest metin (≤ 35/256 karakter); format standardı yok")

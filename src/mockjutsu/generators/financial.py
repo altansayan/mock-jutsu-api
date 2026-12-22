@@ -3,13 +3,16 @@ mock-jutsu — Advanced Financial Generator (Global Formats)
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
+import math
 import random
 import secrets
 from datetime import datetime
+from decimal import Decimal
 from mockjutsu.generators.name_data import NAME_POOLS
 from mockjutsu.generators.banking import BankingGenerator
 from mockjutsu.algorithms import luhn_check_digit, random_iban, to_ascii
 from mockjutsu.errors import InvalidParameterError
+from mockjutsu.params import resolve_range
 
 def _crc16_emvco(data: str) -> str:
     crc = 0xFFFF
@@ -170,9 +173,12 @@ class FinancialGenerator:
             return random.choice(ISSUERS.get(l, ISSUERS['TR']))
 
         if dt == 'balance':
-            mn = float(kwargs.get('min', 10))
-            mx = float(kwargs.get('max', 50000))
-            return f"{mn + (mx - mn) * random.randrange(10 ** 8) / 10 ** 8:.2f}"
+            mn, mx = resolve_range(kwargs.get('min'), kwargs.get('max'), 10, 50000)
+            # work in cents so rounding can never leave the requested range
+            lo, hi = math.ceil(Decimal(str(mn)) * 100), math.floor(Decimal(str(mx)) * 100)
+            if lo > hi:
+                raise InvalidParameterError(f"balance: no amount with 2 decimals between {mn} and {mx}")
+            return f"{Decimal(random.randint(lo, hi)) / 100:.2f}"
 
         if dt == 'credit_score':
             return random.randrange(551) + 300  # FICO: 300–850

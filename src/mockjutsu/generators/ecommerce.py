@@ -43,15 +43,15 @@ _ALPHA_UPPER   = string.ascii_uppercase + string.digits
 
 
 def _ups_check_digit(payload: str) -> int:
-    """UPS check digit: letters A=10..Z=35, alternate ×1/×2, digit-sum, mod 10."""
+    """UPS 1Z check digit over the 15 characters after '1Z'.
+
+    Letters count as (ASCII − 3) mod 10 (A=2 … H=9, I=0 …), every second character ×2, plain sum, mod 10.
+    Source: jkeen/tracking_number_data (ups.json); its published sample numbers are the test vectors.
+    """
     total = 0
     for i, c in enumerate(payload):
-        v = int(c) if c.isdigit() else ord(c) - 55
-        if i % 2 == 1:
-            v *= 2
-        if v > 9:
-            v -= 9
-        total += v
+        v = int(c) if c.isdigit() else (ord(c) - 3) % 10
+        total += v * (2 if i % 2 else 1)
     return (10 - total % 10) % 10
 
 
@@ -133,7 +133,7 @@ class EcommerceGenerator:
         return prefix + ''.join(map(str, body)) + str(check)
 
     def _tracking_ups(self) -> str:
-        """UPS 18-char: 1Z + 6-char shipper + 2-digit service + 8 alphanum + check.
+        """UPS 18-char: 1Z + 6-char shipper + 2-digit service + 7 alphanum + check.
         Reference: public UPS technical documentation (weighted mod-10).
         """
         shipper = ''.join(random.choice(_ALPHA_UPPER) for _ in range(6))

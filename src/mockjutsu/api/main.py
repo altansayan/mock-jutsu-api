@@ -3,11 +3,11 @@ mock-jutsu — FastAPI Application
 Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 """
 
-from typing import Any, Dict, List, Optional
-from fastapi import FastAPI, Query
+from typing import Any, Dict, List
+from fastapi import Depends, FastAPI, Query
 from pydantic import BaseModel
 from mockjutsu.core import jutsu
-from mockjutsu.masker import apply_mask
+from mockjutsu.api.params import generator_params
 from mockjutsu.cli import _REFERENCE
 
 app = FastAPI(
@@ -94,47 +94,12 @@ async def list_types(cat: str = ""):
 # ── Generate ──────────────────────────────────────────────────────────────────
 
 @app.get("/generate/{data_type}")
-async def generate(
-    data_type: str,
-    locale: str    = Query("TR",     description="TR · UK · US · DE · FR · RU"),
-    network: Optional[str]   = Query(None, description="visa · mastercard (mc) · amex · diners · discover · jcb · unionpay · maestro · mir · troy · rupay"),
-    currency: Optional[str]  = Query(None, description="btc · eth"),
-    carrier: Optional[str]   = Query(None, description="usps · ups · fedex · dhl"),
-    algorithm: Optional[str] = Query(None, description="md5 · sha1 · sha224 · sha256 · sha384 · sha512 · sha3-224/256/384/512 · crc32 · adler32 · crc16"),
-    gender: Optional[str]   = Query(None, description="male · female"),
-    min:    Optional[float] = Query(None, description="Minimum value for numeric types"),
-    max:    Optional[float] = Query(None, description="Maximum value for numeric types"),
-    amount: Optional[float] = Query(None, description="Payment amount for QR/transaction types"),
-    words:    Optional[int] = Query(None, description="Word count for mnemonic: 12 · 15 · 18 · 21 · 24"),
-    pattern:  Optional[str] = Query(None, description="Regex pattern for reverse_regex type — e.g. [A-Z]{3}\\d{4}"),
-    dims:     Optional[int] = Query(None, description="Vector dimensions for ai_embedding / ai_vector"),
-    nnz:      Optional[int] = Query(None, description="Non-zero entries for ai_sparse_vector"),
-    secret:   Optional[str] = Query(None, description="HMAC signing key for signature type"),
-    payload:  Optional[str] = Query(None, description="Message to sign for signature type"),
-    format:   Optional[str] = Query(None, description="Color output format: hex · rgb · hsl · name"),
-    mask:     bool          = Query(False, description="Return regulation-compliant masked value (PCI DSS · GDPR · KVKK)"),
-    start:    Optional[str] = Query(None, description="Start date YYYY-MM-DD for date_between"),
-    end:      Optional[str] = Query(None, description="End date YYYY-MM-DD for date_between"),
-    pair:     Optional[str] = Query(None, description="FX pair for forex_rate — e.g. EURUSD"),
-):
-    extra = {k: v for k, v in {
-        "network": network, "currency": currency, "carrier": carrier, "algorithm": algorithm,
-        "gender": gender, "min": min, "max": max, "amount": amount,
-        "words": words, "pattern": pattern,
-        "dims": dims, "nnz": nnz, "secret": secret, "payload": payload,
-        "format": format, "start": start, "end": end, "pair": pair,
-    }.items() if v is not None}
-
-    result = jutsu.generate(data_type, locale=locale, **extra)
-    if mask:
-        result = apply_mask(data_type, result)
-
-    ok = True
+async def generate(data_type: str, params: Dict[str, Any] = Depends(generator_params)):
     return {
         "type":   data_type,
-        "locale": locale,
-        "result": result,
-        "status": "success" if ok else "error",
+        "locale": params.get("locale", "TR"),
+        "result": jutsu.generate(data_type, **params),
+        "status": "success",
     }
 
 
@@ -144,14 +109,14 @@ async def generate(
 async def bulk(
     data_type: str,
     count: int = Query(10, ge=1, le=1000),
-    locale: str = Query("TR", description="TR UK US DE FR RU"),
+    params: Dict[str, Any] = Depends(generator_params),
 ):
-    results = jutsu.bulk(data_type, count=count, locale=locale)
+    """Accepts the same parameters as /generate."""
     return {
         "type": data_type,
-        "locale": locale,
+        "locale": params.get("locale", "TR"),
         "count": count,
-        "results": results,
+        "results": jutsu.bulk(data_type, count=count, **params),
     }
 
 

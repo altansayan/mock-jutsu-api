@@ -16,6 +16,7 @@ and fails if a ``kwargs.get('...')`` parameter is not registered here.
 """
 from __future__ import annotations
 
+import math
 from datetime import date
 
 from .errors import InvalidParameterError, check_choice
@@ -75,12 +76,29 @@ _DEFAULT_DIMS = {'ai_embedding': 1536, 'ai_vector': 384, 'ai_sparse_vector': 100
 
 
 def _as_number(name, value, dt):
-    if isinstance(value, bool):
-        raise InvalidParameterError(f"{name} must be a number for '{dt}', got {value!r}")
     try:
-        return float(value)
+        num = math.nan if isinstance(value, bool) else float(value)
     except (TypeError, ValueError):
-        raise InvalidParameterError(f"{name} must be a number for '{dt}', got {value!r}") from None
+        num = math.nan
+    if not math.isfinite(num):
+        raise InvalidParameterError(f"{name} must be a number for '{dt}', got {value!r}")
+    return num
+
+
+def resolve_range(lo, hi, default_lo, default_hi):
+    """Fill in the missing side of a numeric range so that the given side is always honoured.
+
+    The default bound is used while it is compatible; otherwise the range keeps the default width
+    on the requested side (min=99999999 → 99999999…+width, max=5 → 0…5).
+    """
+    width = default_hi - default_lo
+    if lo is not None and hi is None:
+        lo = float(lo)
+        hi = default_hi if lo < default_hi else lo + width
+    elif hi is not None and lo is None:
+        hi = float(hi)
+        lo = default_lo if hi > default_lo else (0.0 if hi >= 0 else hi - width)
+    return (float(default_lo if lo is None else lo), float(default_hi if hi is None else hi))
 
 
 def _as_int(name, value, dt):

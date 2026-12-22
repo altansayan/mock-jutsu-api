@@ -123,7 +123,7 @@ _REFERENCE = [
     ('firstname'      , 'Name'         , True , 'Emre'                  , 'generate firstname --locale TR', 'Random first name for the specified locale.', '--gender (male, female)'),
     ('lastname'       , 'Name'         , True , 'Yilmaz'                , 'generate lastname --locale TR' , 'Random last name for the specified locale.', '--gender (male, female)'),
     ('fullname'       , 'Name'         , True , 'Emre Kaya'             , 'generate fullname --locale TR' , 'Full name (First + Last) for the specified locale.', '--gender (male, female)'),
-    ('patronymic'     , 'Name'         , True , 'Ivanovich'             , 'generate patronymic --locale RU', 'Patronymic middle name (common in Russian locale).', '--gender (male, female)'),
+    ('patronymic'     , 'Name'         , True , 'Ivanovich'             , 'generate patronymic --locale RU', 'Patronymic middle name (Russian, whatever the locale).', '--gender (male, female)'),
     ('passport'       , 'Document'     , False, 'P1234567'              , 'generate passport'             , 'Generic passport number format.', '-'),
     ('license'        , 'Document'     , False, '654321'                , 'generate license'              , 'Generic driver license number format.', '-'),
     ('age'            , 'Demographic'  , False, '34'                    , 'generate age'                  , 'Random human age (typically 18-90).', '--min (int), --max (int)'),
@@ -280,7 +280,7 @@ _REFERENCE = [
     ('blood_type'     , 'Health'       , False, 'A+'                    , 'generate blood_type'           , 'Alias for blood type.', '-'),
     ('nhs_number'     , 'Health'       , False, '943 476 5919'          , 'generate nhs_number'           , 'UK National Health Service number with Modulo 11 check.', '-'),
     ('nhsnumber'      , 'Health'       , False, '943 476 5919'          , 'generate nhsnumber'            , 'Alias for NHS number.', '-'),
-    ('icd10'          , 'Health'       , False, 'J45.909'               , 'generate icd10'                , 'International Classification of Diseases 10th Revision (ICD-10) code.', '-'),
+    ('icd10'          , 'Health'       , False, 'J45.909'               , 'generate icd10'                , 'International Classification of Diseases 10th Revision (ICD-10) code.', '--description'),
     ('bmi'            , 'Health'       , False, '22.5'                  , 'generate bmi'                  , 'Body Mass Index (BMI) calculated value.', '-'),
     ('height'         , 'Health'       , True , '178 cm / 5\'10"'       , 'generate height --locale TR'   , 'Localized height measurement (cm/inch).', '-'),
     ('weight'         , 'Health'       , True , '74 kg / 163 lbs'       , 'generate weight --locale TR'   , 'Localized weight measurement (kg/lbs).', '-'),
@@ -449,10 +449,10 @@ _REFERENCE = [
     ('fhir_patient'   , 'Health'       , True , '{"resourceType":"Patient","id":"..."}', 'generate fhir_patient --locale UK', 'FHIR R4 Patient resource (JSON) with UUID id, name, gender, birthDate, address.', '--locale'),
     ('dicom_uid'      , 'Health'       , False, '2.25.329800735698586629...', 'generate dicom_uid'        , 'DICOM UID (ISO/IEC 9834-8 root 2.25) — digits and dots, max 64 chars.', '-'),
     ('--Payments--'   , ''             , False, ''                          , ''                           , '', ''),
-    ('swift_mt103'   , 'Payments'     , True , ':20:REF{:23B:CRED}{:32A:261231TRY1234,56}', 'generate swift_mt103 --locale TR', 'SWIFT MT103 Single Customer Credit Transfer message fields.', '-'),
-    ('pain001'       , 'Payments'     , False, '<?xml...pain.001.001.03...GrpHdr...PmtInf...>', 'generate pain001', 'ISO 20022 Pain.001 Credit Transfer Initiation XML.', '-'),
+    ('swift_mt103'   , 'Payments'     , True , ':20:REF{:23B:CRED}{:32A:261231TRY1234,56}', 'generate swift_mt103 --locale TR', 'SWIFT MT103 Single Customer Credit Transfer message fields.', '--strict'),
+    ('pain001'       , 'Payments'     , True , '<?xml...pain.001.001.03...GrpHdr...PmtInf...>', 'generate pain001', 'ISO 20022 Pain.001 Credit Transfer Initiation XML.', '--strict'),
     ('nacha_ach'     , 'Payments'     , False, '1{file_hdr}5{batch_hdr}6{entry}8{ctrl}9{file_ctrl}', 'generate nacha_ach', 'NACHA ACH file with 94-char fixed records and hash total.', '-'),
-    ('sepa_mandate'  , 'Payments'     , False, 'MandateRef:...CreditorID:DE98ZZZ...SequenceType:RCUR', 'generate sepa_mandate', 'SEPA Direct Debit Mandate with Creditor ID MOD-97 check digits.', '-'),
+    ('sepa_mandate'  , 'Payments'     , True , 'MandateRef:...CreditorID:DE98ZZZ...SequenceType:RCUR', 'generate sepa_mandate', 'SEPA Direct Debit Mandate with Creditor ID MOD-97 check digits.', '--strict'),
     ('fedwire'       , 'Payments'     , False, '{1500}REF{2000}000000100000{3100}021000021', 'generate fedwire', 'Fedwire Funds Transfer message with {TAG}VALUE format.', '-'),
     ('--CardPhysics--', ''            , False, ''                          , ''                           , '', ''),
     ('iso8583_auth_request' , 'CardPhysics', True , 'MTI:0100\nBITMAP:723C...\nDE002:4532...', 'generate iso8583_auth_request --locale TR', 'ISO 8583 v1987 Authorization Request (MTI 0100) — bitmap + DEs 2,3,4,7,11-14,18,22,25,37,41,42,49.', '--locale'),
@@ -643,61 +643,52 @@ def main(ctx):
         click.echo(ctx.get_help())
 
 
+def _generator_options(fn):
+    """Every generator parameter, declared once so that generate and bulk accept the same ones."""
+    for opt in reversed([
+        click.option('--locale',      default='TR', help='Locale: TR UK US DE FR RU'),
+        click.option('--network',     default=None, help='Card network: visa mastercard(mc) amex diners discover jcb unionpay maestro mir troy rupay'),
+        click.option('--currency',    default=None, help='Crypto currency: btc eth'),
+        click.option('--carrier',     default=None, help='Tracking carrier: usps ups fedex dhl'),
+        click.option('--algorithm',   default=None, help='Hash algorithm: md5 sha1 sha224 sha256 sha384 sha512 sha3-224 sha3-256 sha3-384 sha3-512 crc32 adler32 crc16'),
+        click.option('--prefix',      default=None, help='Prefix for IDs (e.g. TCKN)'),
+        click.option('--gender',      default=None, help='Gender: male/female'),
+        click.option('--min',         default=None, help='Minimum value', type=float),
+        click.option('--max',         default=None, help='Maximum value', type=float),
+        click.option('--amount',      default=None, help='Amount for psd2_consent', type=float),
+        click.option('--words',       default=None, help='Word count for mnemonic (12, 15, 18, 21, 24)', type=int),
+        click.option('--pattern',     default=None, help='Regex pattern for reverse_regex type (e.g. "[A-Z]{3}\\d{4}")'),
+        click.option('--dims',        default=None, help='Vector dimension for ai_embedding / ai_vector / ai_sparse_vector', type=int),
+        click.option('--nnz',         default=None, help='Non-zero entry count for ai_sparse_vector (default 128)', type=int),
+        click.option('--secret',      default=None, help='HMAC signing key for signature type (default: ninja)'),
+        click.option('--payload',     default=None, help='Message to sign for signature type (default: random)'),
+        click.option('--format',      default=None, help='Color output format: hex rgb hsl name'),
+        click.option('--start',       default=None, help='Start date YYYY-MM-DD for date_between type'),
+        click.option('--end',         default=None, help='End date YYYY-MM-DD for date_between type'),
+        click.option('--pair',        default=None, help='Currency pair for forex_rate (e.g. EUR/USD)'),
+        click.option('--description', is_flag=True, default=None, help='icd10: add the diagnosis text'),
+        click.option('--strict',      is_flag=True, default=None, help='swift_mt103 / pain001 / sepa_mandate: ISO 9362 test BICs only'),
+        click.option('--mask',        is_flag=True, default=False, help='Mask PII/sensitive fields per applicable regulation (PCI DSS / GDPR / KVKK)'),
+    ]):
+        fn = opt(fn)
+    return fn
+
+
+def _given(params):
+    """Drop options the user did not pass."""
+    return {k: v for k, v in params.items() if v is not None and v != ''}
+
+
 @main.command()
 @click.argument('data_type', required=False)
-@click.option('--locale',    default='TR',     help='Locale: TR UK US DE FR RU')
-@click.option('--network',   default=None,     help='Card network: visa mastercard(mc) amex diners discover jcb unionpay maestro mir troy rupay')
-@click.option('--currency',  default=None,     help='Crypto currency: btc eth')
-@click.option('--carrier',   default=None,     help='Tracking carrier: usps ups fedex dhl')
-@click.option('--algorithm', default=None,     help='Hash algorithm: md5 sha1 sha224 sha256 sha384 sha512 sha3-224 sha3-256 sha3-384 sha3-512 crc32 adler32 crc16')
-@click.option('--prefix',    default='',       help='Prefix for IDs (e.g. TCKN)')
-@click.option('--gender',    default='',       help='Gender: male/female')
-@click.option('--min',       default=None,     help='Minimum value', type=float)
-@click.option('--max',       default=None,     help='Maximum value', type=float)
-@click.option('--amount',    default=None,     help='Amount for QR/Transactions', type=float)
-@click.option('--words',     default=None,     help='Word count for mnemonic (12, 15, 18, 21, 24)', type=int)
-@click.option('--pattern',   default=None,     help='Regex pattern for reverse_regex type (e.g. "[A-Z]{3}\\d{4}")')
-@click.option('--dims',      default=None,     help='Vector dimension for ai_embedding / ai_vector / ai_sparse_vector', type=int)
-@click.option('--nnz',      default=None,     help='Non-zero entry count for ai_sparse_vector (default 128)', type=int)
-@click.option('--secret',   default=None,     help='HMAC signing key for signature type (default: ninja)')
-@click.option('--payload',  default=None,     help='Message to sign for signature type (default: mock)')
-@click.option('--format',   'color_format',   default=None, help='Color output format: hex rgb hsl name')
-@click.option('--mask',     is_flag=True,     default=False, help='Mask PII/sensitive fields per applicable regulation (PCI DSS, KVKK, GDPR, etc.)')
-@click.option('--bin8',     is_flag=True,     default=False, help='Use 8-digit BIN masking (ISO/IEC 7812:2017). Use with --mask on cardnum types.')
-@click.option('--start',    default=None,     help='Start date YYYY-MM-DD for date_between type')
-@click.option('--end',      default=None,     help='End date YYYY-MM-DD for date_between type')
-@click.option('--pair',     default=None,     help='Currency pair for forex_rate (e.g. EUR/USD)')
-def generate(data_type, locale, network, currency, carrier, algorithm, prefix, gender, min, max, amount, words, pattern, dims, nnz, secret, payload, color_format, mask, bin8, start, end, pair):
+@click.option('--bin8', is_flag=True, default=False, help='Use 8-digit BIN masking (ISO/IEC 7812:2017). Use with --mask on cardnum.')
+@_generator_options
+def generate(data_type, bin8, mask, **params):
     """Generate mock data.  Example: mockjutsu generate tckn --locale TR"""
     if not data_type:
         click.echo("Error: specify a type. Run 'mockjutsu list' to see all types.")
         return
-
-    # Pack extra kwargs (only non-empty/non-None)
-    raw_kwargs = {
-        'prefix': prefix,
-        'gender': gender,
-        'min': min,
-        'max': max,
-        'amount': amount,
-        'network': network,
-        'currency': currency,
-        'carrier': carrier,
-        'algorithm': algorithm,
-        'words': words,
-        'pattern': pattern,
-        'dims': dims,
-        'nnz': nnz,
-        'secret': secret,
-        'payload': payload,
-        'format': color_format,
-        'start': start,
-        'end': end,
-        'pair': pair,
-    }
-    kwargs = {k: v for k, v in raw_kwargs.items() if v is not None and v != ''}
-
-    result = jutsu.generate(data_type, locale=locale, **kwargs)
+    result = jutsu.generate(data_type, **_given(params))
     if mask:
         from mockjutsu.masker import apply_mask
         mask_type = (data_type + "_bin8") if (bin8 and data_type == "cardnum") else data_type
@@ -844,40 +835,22 @@ def company(locale, count):
 
 @main.command()
 @click.argument('data_type')
-@click.option('--count',     default=10,       help='Number of values to generate', type=int)
-@click.option('--locale',    default='TR',     help='Locale: TR UK US DE FR RU')
-@click.option('--network',   default=None,     help='Card network: visa mastercard(mc) amex diners discover jcb unionpay maestro mir troy rupay')
-@click.option('--currency',  default=None,     help='Crypto currency: btc eth')
-@click.option('--carrier',   default=None,     help='Tracking carrier: usps ups fedex dhl')
-@click.option('--algorithm', default=None,     help='Hash algorithm')
-@click.option('--prefix',    default='',       help='Prefix for IDs')
-@click.option('--gender',    default='',       help='Gender: male/female')
-@click.option('--min',       default=None,     help='Minimum value', type=float)
-@click.option('--max',       default=None,     help='Maximum value', type=float)
-@click.option('--amount',    default=None,     help='Amount', type=float)
-@click.option('--words',     default=None,     help='Word count', type=int)
-@click.option('--mask',      is_flag=True,     default=False, help='Mask PII/sensitive fields per applicable regulation')
-def bulk(data_type, count, locale, network, currency, carrier, algorithm, prefix, gender, min, max, amount, words, mask):
+@click.option('--count', default=10, help='Number of values to generate', type=int)
+@_generator_options
+def bulk(data_type, count, mask, **params):
     """Generate multiple values of the same type.  Example: mockjutsu bulk tckn --count 5"""
     import json
-    raw_kwargs = {
-        'prefix': prefix,
-        'gender': gender,
-        'min': min,
-        'max': max,
-        'amount': amount,
-        'words': words,
-        'network': network,
-        'currency': currency,
-        'carrier': carrier,
-        'algorithm': algorithm
-    }
-    kwargs = {k: v for k, v in raw_kwargs.items() if v is not None and v != ''}
-    results = jutsu.bulk(data_type, count=count, locale=locale, **kwargs)
+    results = jutsu.bulk(data_type, count=count, mask=mask, **_given(params))
+    click.echo(json.dumps(results, ensure_ascii=False, indent=2))
+
+
+def _records(types, count, locale, mask):
+    """Records with one field per type, masked field by field when asked."""
+    records = jutsu.template({t: t for t in types}, count=count, locale=locale)
     if mask:
         from mockjutsu.masker import apply_mask
-        results = [apply_mask(data_type, r) for r in results]
-    click.echo(json.dumps(results, ensure_ascii=False, indent=2))
+        records = [{k: apply_mask(k, str(v)) for k, v in rec.items()} for rec in records]
+    return records
 
 
 @main.command()
@@ -893,14 +866,10 @@ def template(types, count, locale, fmt, table, mask):
     if not types:
         click.echo("Error: specify at least one type. Run 'mockjutsu list' to see all types.", err=True)
         return
-    schema = {t: t for t in types}
+    records = _records(types, count, locale, mask)
     if fmt in ('csv', 'sql'):
-        click.echo(jutsu.export(schema, count=count, format=fmt, locale=locale, table=table))
+        click.echo(jutsu.export({t: t for t in types}, format=fmt, locale=locale, table=table, records=records))
     else:
-        records = jutsu.template(schema, count=count, locale=locale)
-        if mask:
-            from mockjutsu.masker import apply_mask
-            records = [{k: apply_mask(k, str(v)) for k, v in rec.items()} for rec in records]
         output  = records[0] if count == 1 else records
         click.echo(json.dumps(output, ensure_ascii=False, indent=2))
 
@@ -914,24 +883,24 @@ def template(types, count, locale, fmt, table, mask):
 @click.option('--mask',   is_flag=True, default=False, help='Mask PII/sensitive fields per applicable regulation')
 def export_cmd(types, count, locale, fmt, table, mask):
     """Export records as JSON/CSV/SQL.  Example: mockjutsu export fullname tckn phone --count 5"""
-    schema = {t: t for t in types}
-    if mask:
-        from mockjutsu.masker import apply_mask
-        records = jutsu.template(schema, count=count, locale=locale)
-        records = [{k: apply_mask(k, str(v)) for k, v in rec.items()} for rec in records]
-        click.echo(jutsu.export(schema, format=fmt, locale=locale, table=table, records=records))
-    else:
-        click.echo(jutsu.export(schema, count=count, format=fmt, locale=locale, table=table))
+    records = _records(types, count, locale, mask)
+    click.echo(jutsu.export({t: t for t in types}, format=fmt, locale=locale, table=table, records=records))
 
 
 @main.command(name='start-api')
 @click.option('--port', default=8000, show_default=True, help='Port to listen on.')
-def start_api(port):
-    """Start the FastAPI mock server.  Example: mockjutsu start-api --port 9000"""
-    import uvicorn
-    click.echo(click.style(f"\nmock-jutsu API -- port {port}", fg='green', bold=True))
-    from mockjutsu.api.main import app
-    uvicorn.run(app, host="0.0.0.0", port=port)
+@click.option('--host', default='127.0.0.1', show_default=True, help='Address to listen on (0.0.0.0 = reachable from the network; the API has no authentication).')
+def start_api(port, host):
+    """Start the REST API server.  Example: mockjutsu start-api --port 9000"""
+    try:
+        import fastapi  # noqa: F401
+        from granian import Granian
+    except ImportError as exc:
+        raise click.ClickException(
+            f'The REST API needs the server extra ({exc.name} is missing). Run: pip install "mockjutsu[server]"'
+        ) from None
+    click.echo(click.style(f"\nmock-jutsu API -- http://{host}:{port}", fg='green', bold=True))
+    Granian("mockjutsu.api.main:app", address=host, port=port, interface="asgi").serve()
 
 
 @main.command(name='masker')
@@ -950,11 +919,13 @@ def masker_cmd(pairs):
     from mockjutsu.validators import validate
     from mockjutsu.masker import apply_mask
 
+    failed = False
     for pair in pairs:
         if ":" not in pair:
             click.echo(click.style(
                 f"Error: expected TYPE:VALUE format, got '{pair}'", fg='red'
             ), err=True)
+            failed = True
             continue
 
         type_name, _, value = pair.partition(":")
@@ -964,9 +935,12 @@ def masker_cmd(pairs):
 
         if is_valid is False:
             click.echo(click.style("No Valid Data", fg='red', bold=True))
+            failed = True
         else:
             masked = apply_mask(type_name, value)
             click.echo(click.style(masked, fg='green', bold=True))
+    if failed:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

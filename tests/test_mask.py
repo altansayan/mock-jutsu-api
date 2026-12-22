@@ -503,9 +503,10 @@ class TestMaskerRegistry:
             result = fn(v)
             assert result is not None, f"_MASKERS['{t}'] returned None"
 
-    def test_apply_mask_unknown_type_passthrough(self):
-        value = "some_random_value"
-        assert apply_mask("zzz_unknown_type_xyz", value) == value
+    def test_apply_mask_unknown_type_is_refused(self):
+        # used to hand the clear value back
+        with pytest.raises(ValueError):
+            apply_mask("zzz_unknown_type_xyz", "some_random_value")
 
 
 # ── 18. Maskeleme gerçekten değiştirdi mi? ────────────────────────────────────

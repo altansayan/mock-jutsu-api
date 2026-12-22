@@ -211,11 +211,11 @@ def test_patronymic_ru_has_value():
         assert len(val) > 0, "RU patronymic must not be empty"
 
 
-def test_patronymic_non_ru_is_empty():
-    """Non-RU patronymic must return an empty string (concept does not apply)."""
+def test_patronymic_is_russian_for_every_locale():
+    """Like tckn or snils: the type decides the country. It used to return '' without a word."""
     for locale in ['TR', 'US', 'UK', 'DE', 'FR']:
         val = jutsu.generate('patronymic', locale=locale)
-        assert val == '', f"Non-RU patronymic should be empty, got '{val}' for {locale}"
+        assert re.fullmatch(r'\w+(вна|чна|ич)', val), f"not a patronymic: '{val}' for {locale}"
 
 
 def test_ru_fullname_has_3_parts():
@@ -2031,21 +2031,17 @@ def test_tx_hash_high_entropy():
 
 def _ups_check_valid(tracking: str) -> bool:
     """UPS 18-char tracking: 1Z + 15 alphanumeric + 1 check digit.
-    Algorithm: translate letters A=10..Z=35, alternate ×1 / ×2,
-    if product>9 subtract 9, sum all, check = (10 - sum%10) % 10.
-    Reference: public UPS technical documentation.
+    Letters count as (ASCII-3) mod 10, alternate ×1 / ×2, plain sum, mod 10.
+    Source: jkeen/tracking_number_data; its published numbers are checked in test_param_effects.py.
+    (The former version copied the generator's wrong formula, so both agreed with each other.)
     """
     if not tracking.startswith('1Z') or len(tracking) != 18:
         return False
     payload = tracking[2:17]
     total = 0
     for i, c in enumerate(payload):
-        v = int(c) if c.isdigit() else ord(c) - 55
-        if i % 2 == 1:
-            v *= 2
-        if v > 9:
-            v -= 9
-        total += v
+        v = int(c) if c.isdigit() else (ord(c) - 3) % 10
+        total += v * (2 if i % 2 else 1)
     expected = (10 - total % 10) % 10
     return int(tracking[17]) == expected
 

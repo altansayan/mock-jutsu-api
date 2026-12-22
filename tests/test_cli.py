@@ -2706,7 +2706,9 @@ _FLAG_DEFAULTS: dict[str, str] = {
     '--start':     '2020-01-01',
     '--end':       '2023-12-31',
     '--pair':      'EUR/USD',
-    '--bin8':      None,   # is_flag — no value, append flag only
+    '--bin8':      None,
+    '--description': None,   # flags without a value
+    '--strict':    None,
 }
 
 
@@ -2759,7 +2761,7 @@ def test_every_reference_type_is_cli_invocable(data_type, args):
     assert not out.startswith('ERROR'), (
         f"Type '{data_type}' returned ERROR via CLI:\n{out}"
     )
-    # Note: patronymic legitimately returns empty string for non-RU locales — no len() check
+    assert out, f"Type '{data_type}' returned an empty value"
 
 
 class TestRegexStringCLI:

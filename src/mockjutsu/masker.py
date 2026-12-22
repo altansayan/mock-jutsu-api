@@ -19,10 +19,16 @@ Rules by category:
   Names                          → First char + *** per word
   Credit card CVV / PIN          → *** (SAD — never display)
   Health numeric (bmi/height)    → ** units
+  Bank documents (camt053, …)    → every embedded IBAN / account number masked
   Types with no mask rule        → returned unchanged
+
+Fail-closed (2026-12 audit): a rule that crashes or does not recognise the value
+never hands the original back — the value is masked generically instead. An unknown
+type name raises UnknownDataTypeError.
 """
 
 import re
+from .errors import UnknownDataTypeError
 from .regulations import REGULATION_TAGS, must_never_store, mask_format
 
 
@@ -198,7 +204,9 @@ def _mask_birthdate(v: str) -> str:
     m = re.match(r"(\d{4})([-/])(\d{2})([-/])(\d{2})", v)
     if m:
         return f"{m.group(1)}{m.group(2)}**{m.group(4)}**"
-    return v[:4] + "-**-**" if len(v) >= 4 else "****-**-**"
+    # other layouts (14.05.1990, 05/14/1990): only the year may stay
+    year = re.search(r"(?<!\d)\d{4}(?!\d)", v)
+    return (year.group(0) if year else "****") + "-**-**"
 
 
 def _mask_name(v: str) -> str:
@@ -300,11 +308,12 @@ def _mask_balance(v: str) -> str:
 
 
 def _mask_mac(v: str) -> str:
-    # A4:C3:F0:3D:8E:21 → A4:C3:F0:**:**:**
-    parts = v.split(":")
+    # A4:C3:F0:3D:8E:21 → A4:C3:F0:**:**:**   (dash-separated form too)
+    sep = "-" if "-" in v else ":"
+    parts = v.split(sep)
     if len(parts) == 6:
-        return ":".join(parts[:3] + ["**", "**", "**"])
-    return v
+        return sep.join(parts[:3] + ["**", "**", "**"])
+    return _mask_generic_id(v, 2, 2)
 
 
 def _mask_plate(v: str) -> str:
@@ -393,6 +402,33 @@ def _mask_dk_cpr(v: str) -> str:
 
 # ── Main dispatcher ───────────────────────────────────────────────────────────
 
+def _mask_mrz(v: str) -> str:
+    # every run of 4+ alphanumerics (names, numbers, dates); '<' fillers stay
+    return re.sub(r"[A-Z0-9]{4,}", lambda m: "*" * len(m.group(0)), v)
+
+
+def _mask_fhir_patient(v: str) -> str:
+    # HIPAA Safe Harbor: names, contact points, identifiers, birth date (year stays)
+    v = re.sub(r'"(family|given|text|value)":\s*"(?:[^"\\]|\\.)*"', r'"\1":"***"', v)
+    v = re.sub(r'"given":\s*\[[^\]]*\]', '"given":["***"]', v)
+    return re.sub(r'"birthDate":\s*"(\d{4})[^"]*"', r'"birthDate":"\1-**-**"', v)
+
+
+_EMBEDDED_IBAN = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}\d{2})([A-Z0-9]{7,26})([A-Z0-9]{4})(?![A-Za-z0-9])")
+_EMBEDDED_ACCOUNT = re.compile(r"(ACC:?)(\d+)(\d{4})(?!\d)")
+
+
+def _mask_bank_document(v: str) -> str:
+    """Mask every IBAN (and RT/ACC, BIK/ACC account number) inside a document; rest stays readable."""
+    v = _EMBEDDED_IBAN.sub(lambda m: m.group(1) + "*" * len(m.group(2)) + m.group(3), v)
+    return _EMBEDDED_ACCOUNT.sub(lambda m: m.group(1) + "*" * len(m.group(2)) + m.group(3), v)
+
+
+def _keep(v: str) -> str:
+    """The value may be shown as it is (not identifying, or already masked)."""
+    return v
+
+
 _MASKERS = {
     # ── PCI SAD — full redact ──────────────────────────────────────────────
     "cvv3":          lambda v: _mask_cvv(3),
@@ -418,12 +454,18 @@ _MASKERS = {
 
     # ── Banking / Financial ────────────────────────────────────────────────
     "iban":          _mask_iban,
+    "camt053":       _mask_bank_document,
+    "mt940":         _mask_bank_document,
+    "pain001":       _mask_bank_document,
+    "sepa_mandate":  _mask_bank_document,
+    "sepa_qr":       _mask_bank_document,
+    "transaction":   _mask_bank_document,
     "balance":       _mask_balance,
     "credit_score":  _mask_credit_score,
 
     # ── Turkish ID ─────────────────────────────────────────────────────────
     "tckn":          _mask_tckn,
-    "tckn_masked":   lambda v: v,          # already masked
+    "tckn_masked":   _keep,          # already masked
     "ykn":           _mask_tckn,           # same 11-digit format
     "vkn":           _mask_vkn,
     "taxid":         _mask_vkn,            # KVKK — VKN alias (ilk3+****+son3)
@@ -433,7 +475,7 @@ _MASKERS = {
 
     # ── US IDs ─────────────────────────────────────────────────────────────
     "ssn":           _mask_ssn,
-    "ssn_masked":    lambda v: v,          # already masked
+    "ssn_masked":    _keep,          # already masked
     "ein":           _mask_ein,
     "npi":           lambda v: _mask_digits(_digits_only(v), 5, 4),
 
@@ -459,14 +501,14 @@ _MASKERS = {
     # ── Documents ─────────────────────────────────────────────────────────
     "passport":      _mask_passport,
     "license":       _mask_passport,
-    "mrz_td3":       lambda v: re.sub(r"[A-Z0-9](?=[A-Z0-9]{3,})", "*", v),
-    "mrz_td1":       lambda v: re.sub(r"[A-Z0-9](?=[A-Z0-9]{3,})", "*", v),
+    "mrz_td3":       _mask_mrz,
+    "mrz_td1":       _mask_mrz,
 
     # ── Demographics ───────────────────────────────────────────────────────
     "birthdate":     _mask_birthdate,
     "age":           lambda v: "**",
-    "gender":        lambda v: v,
-    "nationality":   lambda v: v,
+    "gender":        _keep,
+    "nationality":   _keep,
 
     # ── Names ─────────────────────────────────────────────────────────────
     "firstname":     _mask_name,
@@ -479,11 +521,11 @@ _MASKERS = {
     "phone":         _mask_phone,
     "msisdn":        _mask_phone,
     "phone_local":   lambda v: "***" + v[-2:],
-    "phone_area":    lambda v: v,
-    "phone_country": lambda v: v,
+    "phone_area":    _keep,
+    "phone_country": _keep,
     "address_full":  _mask_name,
     "address_street": _mask_name,
-    "address_city":  lambda v: v,
+    "address_city":  _keep,
     "postalcode":    lambda v: v[:2] + "***",
     "plate":         _mask_plate,
 
@@ -494,15 +536,15 @@ _MASKERS = {
     "imsi":          _mask_imsi,
 
     # ── Health ─────────────────────────────────────────────────────────────
-    "bloodtype":     lambda v: v,
-    "blood_type":    lambda v: v,
+    "bloodtype":     _keep,
+    "blood_type":    _keep,
     "icd10":         lambda v: re.sub(r"\d", "*", v),
     "bmi":           _mask_health_numeric,
     "height":        _mask_health_numeric,
     "weight":        _mask_health_numeric,
     "npi":           lambda v: _mask_digits(_digits_only(v), 5, 4),
     "hl7_message":   lambda v: re.sub(r"(?<=\|)[^\|]{4,}", "****", v),
-    "fhir_patient":  lambda v: re.sub(r'"(family|given|text|value)":\s*"[^"]{2,}"', r'"\1":"***"', v),
+    "fhir_patient":  _mask_fhir_patient,
     "dicom_uid":     lambda v: ".".join(v.split(".")[:3]) + ".*****",
 
     # ── Commerce ──────────────────────────────────────────────────────────
@@ -538,8 +580,8 @@ _MASKERS = {
     # emv_arqc: PCI DSS SAD grubunda tanımlı (tam redact)
     "emv_atc":       lambda v: "**" + v[-2:] if len(v) >= 4 else "****",
     "emv_iad":       lambda v: v[:4] + "****" + v[-4:] if len(v) >= 12 else _mask_pci_sad(v),
-    "atm_session":   lambda v: v,   # already contains masked_pan field
-    "pos_receipt":   lambda v: v,   # already shows **** **** **** XXXX
+    "atm_session":   _keep,   # already contains masked_pan field
+    "pos_receipt":   _keep,   # already shows **** **** **** XXXX
 
     # ── Location ───────────────────────────────────────────────────────────
     "latitude":      lambda v: re.sub(r"(\d+\.\d{2})\d+", r"\g<1>*****", str(v)),
@@ -605,21 +647,21 @@ _MASKERS = {
                         re.sub(r"(BIC[:\s]+)([A-Z]{4}[A-Z]{2}[A-Z0-9]{2})([A-Z0-9]*)", r"\1\2****", v))),
 
     # ── Ön-maskeli varyantlar — zaten maskeli, değişmeden döner ───────────
-    "account_number_masked":           lambda v: v,
-    "micr_line_masked":                lambda v: v,
-    "transaction_description_masked":  lambda v: v,
-    "check_number_masked":             lambda v: v,
-    "payment_reference_masked":        lambda v: v,
-    "credit_limit_masked":             lambda v: v,
-    "mortgage_rate_masked":            lambda v: v,
-    "premium_amount_masked":           lambda v: v,
-    "portfolio_id_masked":             lambda v: v,
-    "sar_number_masked":               lambda v: v,
-    "policy_number_masked":            lambda v: v,
-    "claim_number_masked":             lambda v: v,
-    "ubo_ownership_percentage_masked": lambda v: v,
-    "consent_id_masked":               lambda v: v,
-    "liquidity_pool_id_masked":        lambda v: v,
+    "account_number_masked":           _keep,
+    "micr_line_masked":                _keep,
+    "transaction_description_masked":  _keep,
+    "check_number_masked":             _keep,
+    "payment_reference_masked":        _keep,
+    "credit_limit_masked":             _keep,
+    "mortgage_rate_masked":            _keep,
+    "premium_amount_masked":           _keep,
+    "portfolio_id_masked":             _keep,
+    "sar_number_masked":               _keep,
+    "policy_number_masked":            _keep,
+    "claim_number_masked":             _keep,
+    "ubo_ownership_percentage_masked": _keep,
+    "consent_id_masked":               _keep,
+    "liquidity_pool_id_masked":        _keep,
 }
 
 
@@ -628,7 +670,9 @@ def apply_mask(type_name: str, value: str) -> str:
     Return a privacy-safe masked version of `value` for the given generator type.
 
     - PCI SAD types → all alphanumeric replaced with *
-    - Types with no masking rule → returned unchanged
+    - Known types with no masking rule → returned unchanged
+    - Unknown type names → UnknownDataTypeError
+    - Values a rule cannot parse → generic masking (never the original)
     - All other types → type-specific regulation-compliant masking
     """
     v = str(value)
@@ -637,9 +681,14 @@ def apply_mask(type_name: str, value: str) -> str:
     masker_fn = _MASKERS.get(tn)
     if masker_fn:
         try:
-            return masker_fn(v)
+            masked = masker_fn(v)
+            if masker_fn is _keep or "*" in v:
+                return masked
+            # whole value still readable = format not recognised, or too short for the rule
+            still_open = masked == v or (len(v) >= 4 and v in masked)
+            return _mask_generic_id(v, 2, 2) if still_open else masked
         except Exception:
-            return v  # fallback: return original on any error
+            return re.sub(r"\w", "*", v)  # fail closed: never hand the original back
 
     # Types not in _MASKERS: check if regulations.py says there's a mask
     entry = REGULATION_TAGS.get(tn, {})
@@ -647,5 +696,10 @@ def apply_mask(type_name: str, value: str) -> str:
         # Generic fallback: mask middle, show first 2 + last 2 alphanumeric
         return _mask_generic_id(v, 2, 2)
 
-    # No masking needed for this type
+    if not entry:
+        from .core import ALL_TYPES  # lazy: core imports this module
+        if tn not in ALL_TYPES:
+            raise UnknownDataTypeError(f"Unknown data type '{tn}'. Run 'mockjutsu list' to see all types.")
+
+    # Known type without a masking rule
     return v

@@ -106,20 +106,31 @@ def _random_iban(country="DE"):
     return random_iban(country)
 
 
-def _pain001(strict=False):
+# SEPA country of a locale. TR, US and RU are outside SEPA: any SEPA country is used for them.
+_LOCALE_SEPA_COUNTRY = {"DE": "DE", "FR": "FR", "UK": "GB"}
+
+
+def _bic_for(country, pool, exclude=None):
+    """A mock BIC whose country (chars 5–6) matches the account's country."""
+    pool = [b for b in pool if b != exclude]
+    return random.choice([b for b in pool if b[4:6] == country] or pool)
+
+
+def _pain001(locale="TR", strict=False):
     now = datetime.now(timezone.utc)
     msg_id = f"MOCKJ-PAIN-{secrets.token_hex(4).upper()}"
     end_to_end_id = f"MOCKJ-E2E-{secrets.token_hex(4).upper()}"
     creation_dt = now.strftime("%Y-%m-%dT%H:%M:%S")
     req_execution_dt = (now + timedelta(days=1)).strftime("%Y-%m-%d")
 
-    debtor_country = random.choice(_PAIN001_COUNTRIES)
+    # the debtor is the ordering side, so it follows the requested locale
+    debtor_country = _LOCALE_SEPA_COUNTRY.get(locale) or random.choice(_PAIN001_COUNTRIES)
     creditor_country = random.choice(_PAIN001_COUNTRIES)
     debtor_iban = _random_iban(debtor_country)
     creditor_iban = _random_iban(creditor_country)
     pool = _bic_pool(strict)
-    debtor_bic = random.choice(pool)
-    creditor_bic = random.choice([b for b in pool if b != debtor_bic])
+    debtor_bic = _bic_for(debtor_country, pool)
+    creditor_bic = _bic_for(creditor_country, pool, exclude=debtor_bic)
     amount = f"{random.randint(1, 99999)}.{random.randint(0, 99):02d}"
 
     return (
@@ -291,7 +302,7 @@ def _sepa_creditor_id(country="DE"):
     return f"{country}{iban_check_digits(country, nat_id)}{biz_code}{nat_id}"
 
 
-def _sepa_mandate(strict=False):
+def _sepa_mandate(locale="TR", strict=False):
     now = datetime.now(timezone.utc)
     msg_id = f"MOCKJ-SDD-{secrets.token_hex(4).upper()}"
     # UMR = Unique Mandate Reference (SEPA/German banking term) — keeps "UMR"
@@ -299,10 +310,10 @@ def _sepa_mandate(strict=False):
     mandate_ref = f"UMR-MOCKJ-{secrets.token_hex(4).upper()}"
     creation_dt = now.strftime("%Y-%m-%dT%H:%M:%S")
 
-    country = random.choice(_SEPA_COUNTRIES)
+    country = _LOCALE_SEPA_COUNTRY.get(locale) or random.choice(_SEPA_COUNTRIES)
     debtor_iban = _random_iban(country)
     pool = _bic_pool(strict)
-    debtor_bic = random.choice(pool)
+    debtor_bic = _bic_for(country, pool)
     creditor_id = _sepa_creditor_id(country)
     amount = f"{random.randint(10, 5000)}.{random.randint(0, 99):02d}"
 
@@ -335,7 +346,7 @@ def _sepa_mandate(strict=False):
         f"        <Id><IBAN>{_random_iban(country)}</IBAN></Id>\n"
         "      </CdtrAcct>\n"
         "      <CdtrAgt>\n"
-        f"        <FinInstnId><BICFI>{random.choice(pool)}</BICFI></FinInstnId>\n"
+        f"        <FinInstnId><BICFI>{_bic_for(country, pool)}</BICFI></FinInstnId>\n"
         "      </CdtrAgt>\n"
         "      <CdtrSchmeId>\n"
         f"        <Id><PrvtId><Othr><Id>{creditor_id}</Id><SchmeNm><Prtry>SEPA</Prtry></SchmeNm></Othr></PrvtId></Id>\n"
@@ -426,11 +437,11 @@ class PaymentsGenerator:
         if data_type == "swift_mt103":
             return _swift_mt103(locale=locale, strict=strict)
         elif data_type == "pain001":
-            return _pain001(strict=strict)
+            return _pain001(locale=locale, strict=strict)
         elif data_type == "nacha_ach":
             return _nacha_ach()
         elif data_type == "sepa_mandate":
-            return _sepa_mandate(strict=strict)
+            return _sepa_mandate(locale=locale, strict=strict)
         elif data_type == "fedwire":
             return _fedwire()
         raise UnknownDataTypeError(f"Unknown type '{data_type}'")

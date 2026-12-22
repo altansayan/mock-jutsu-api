@@ -4,8 +4,9 @@ Developer: Altan Sezer Ayan - A.S.A (https://github.com/altansayan)
 Purpose: Provides a RESTful gateway for the mock-jutsu engine.
 """
 
-from fastapi import FastAPI, Query
+from fastapi import Depends, FastAPI, Query
 from typing import Optional
+from mockjutsu.api.params import generator_params
 from mockjutsu.core import jutsu
 
 app = FastAPI(
@@ -29,93 +30,14 @@ async def root():
     }
 
 
-def _build_kwargs(
-    locale: Optional[str],
-    network: Optional[str],
-    currency: Optional[str],
-    carrier: Optional[str],
-    algorithm: Optional[str],
-    gender: Optional[str],
-    prefix: Optional[str],
-    min: Optional[float],
-    max: Optional[float],
-    amount: Optional[float],
-    merchant: Optional[str],
-    city: Optional[str],
-    words: Optional[int],
-    pattern: Optional[str],
-    dims: Optional[int],
-    nnz: Optional[int],
-    secret: Optional[str],
-    payload: Optional[str],
-    color_format: Optional[str],
-    start: Optional[str],
-    end: Optional[str],
-    pair: Optional[str],
-    mask: bool,
-) -> dict:
-    """Return only non-None kwargs so generators use their own defaults when a param is absent."""
-    raw = {
-        "locale":    locale,
-        "network":   network,
-        "currency":  currency,
-        "carrier":   carrier,
-        "algorithm": algorithm,
-        "gender":    gender,
-        "prefix":    prefix,
-        "min":       min,
-        "max":       max,
-        "amount":    amount,
-        "merchant":  merchant,
-        "city":      city,
-        "words":     words,
-        "pattern":   pattern,
-        "dims":      dims,
-        "nnz":       nnz,
-        "secret":    secret,
-        "payload":   payload,
-        "format":    color_format,
-        "start":     start,
-        "end":       end,
-        "pair":      pair,
-        "mask":      mask,
-    }
-    return {k: v for k, v in raw.items() if v is not None}
-
-
 @app.get("/generate/{data_type}")
-async def generate_data(
-    data_type: str,
-    locale:    Optional[str]   = None,
-    network:   Optional[str]   = None,
-    currency:  Optional[str]   = None,
-    carrier:   Optional[str]   = None,
-    algorithm: Optional[str]   = None,
-    gender:    Optional[str]   = None,
-    prefix:    Optional[str]   = None,
-    min:       Optional[float] = None,
-    max:       Optional[float] = None,
-    amount:    Optional[float] = None,
-    merchant:  Optional[str]   = None,
-    city:      Optional[str]   = None,
-    words:     Optional[int]   = None,
-    pattern:   Optional[str]   = None,
-    dims:      Optional[int]   = None,
-    nnz:       Optional[int]   = None,
-    secret:    Optional[str]   = None,
-    payload:   Optional[str]   = None,
-    color_format: Optional[str] = Query(None, alias="format"),
-    start:     Optional[str]   = None,
-    end:       Optional[str]   = None,
-    pair:      Optional[str]   = None,
-    mask:      bool            = False,
-):
+async def generate_data(data_type: str, params: dict = Depends(generator_params)):
     """
     Generate a single value for any supported data type.
 
     **Common parameters** (all optional — omit to use engine defaults):
     - `locale`: TR · UK · US · DE · FR · RU
-    - `network`: visa · mc · amex · troy · mir · jcb · discover · unionpay · maestro
+    - `network`: visa · mastercard (mc) · amex · diners · discover · jcb · unionpay · maestro · mir · troy · rupay
     - `currency`: btc · eth
     - `carrier`: fedex · ups · usps · dhl
     - `algorithm`: md5 · sha1 · sha256 · sha512 · sha3-256 · crc32 · adler32 · crc16
@@ -127,21 +49,19 @@ async def generate_data(
     - `dims`: vector dimensions for `ai_embedding` / `ai_vector`
     - `nnz`: non-zero entries for `ai_sparse_vector`
     - `format`: color output format (hex · rgb · hsl · name)
-    - `amount`: payment amount for QR/transaction types
+    - `amount`: payment amount for `psd2_consent`
     - `pair`: FX pair for `forex_rate` (e.g. EURUSD)
     - `secret` / `payload`: HMAC key and message for `signature` type
+    - `description=true`: diagnosis text for `icd10`
+    - `strict=true`: ISO 9362 test BICs for `swift_mt103` / `pain001` / `sepa_mandate`
     - `mask=true`: regulation-compliant masked output (PCI DSS · GDPR · KVKK…)
+
+    Unknown parameters are rejected with HTTP 422.
     """
-    kw = _build_kwargs(
-        locale, network, currency, carrier, algorithm, gender, prefix,
-        min, max, amount, merchant, city, words, pattern, dims, nnz,
-        secret, payload, color_format, start, end, pair, mask,
-    )
-    result = jutsu.generate(data_type, **kw)
     return {
         "type":   data_type,
-        "result": result,
-        "masked": mask,
+        "result": jutsu.generate(data_type, **params),
+        "masked": params["mask"],
         "status": "success",
     }
 
@@ -149,46 +69,19 @@ async def generate_data(
 @app.get("/bulk/{data_type}")
 async def bulk_data(
     data_type: str,
-    count:     int             = Query(default=10, ge=1, le=1000),
-    locale:    Optional[str]   = None,
-    network:   Optional[str]   = None,
-    currency:  Optional[str]   = None,
-    carrier:   Optional[str]   = None,
-    algorithm: Optional[str]   = None,
-    gender:    Optional[str]   = None,
-    prefix:    Optional[str]   = None,
-    min:       Optional[float] = None,
-    max:       Optional[float] = None,
-    amount:    Optional[float] = None,
-    merchant:  Optional[str]   = None,
-    city:      Optional[str]   = None,
-    words:     Optional[int]   = None,
-    pattern:   Optional[str]   = None,
-    dims:      Optional[int]   = None,
-    nnz:       Optional[int]   = None,
-    secret:    Optional[str]   = None,
-    payload:   Optional[str]   = None,
-    color_format: Optional[str] = Query(None, alias="format"),
-    start:     Optional[str]   = None,
-    end:       Optional[str]   = None,
-    pair:      Optional[str]   = None,
-    mask:      bool            = False,
+    count: int = Query(default=10, ge=1, le=1000),
+    params: dict = Depends(generator_params),
 ):
     """
     Generate *count* values for a single data type.
     Accepts the same optional parameters as `/generate/{data_type}`.
     - **mask=true** masks every generated value.
     """
-    kw = _build_kwargs(
-        locale, network, currency, carrier, algorithm, gender, prefix,
-        min, max, amount, merchant, city, words, pattern, dims, nnz,
-        secret, payload, color_format, start, end, pair, mask,
-    )
-    results = jutsu.bulk(data_type, count=count, **kw)
+    results = jutsu.bulk(data_type, count=count, **params)
     return {
         "type":    data_type,
         "count":   len(results),
-        "masked":  mask,
+        "masked":  params["mask"],
         "results": results,
     }
 
