@@ -307,6 +307,8 @@ jutsu.generate('cardnum', netwrok='amex')         # ❌ InvalidParameterError: P
 The CLI prints `Error: ...` and exits with code 1; the REST API answers
 `404` (unknown type) or `422` (invalid parameter) with `{"status": "error", "error": "..."}`.
 
+> 💬 **Using Mock Jutsu at work?** I'd love to hear about it. [Open an issue](https://github.com/altansayan/mock-jutsu-api/issues/new?title=How%20we%20use%20Mock%20Jutsu) and tell me your use case. No company name needed.
+
 ---
 
 ## 🌍 6 Locales. 100% Real Algorithms.
