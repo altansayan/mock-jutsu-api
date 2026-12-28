@@ -202,6 +202,8 @@ Limits per request: 1,000 records, 100 fields, 100 profiles or companies.
 
 → **[View Collection](https://github.com/altansayan/mock-jutsu-api/tree/main/.postman/collections)**
 
+→ **[Open in the Postman public workspace](https://www.postman.com/altansezerayans-team/mock-jutsu)**: use the collection in Postman without downloading it
+
 ---
 
 ## 💻 Usage
